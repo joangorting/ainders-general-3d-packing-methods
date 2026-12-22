@@ -1,0 +1,512 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{unicode-math}
+\AtBeginDocument{\renewcommand{\setminus}{\mathbin{\backslash}}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SO}{\mathrm{SO}(3)}
+\newcommand{\OO}{\mathrm{O}(3)}
+\newcommand{\SE}{\mathrm{SE}(3)}
+\newcommand{\Oh}{O_h}
+\newcommand{\Ih}{I_h}
+\newcommand{\Td}{T_d}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\lin}{\operatorname{lin}}
+\newcommand{\relint}{\operatorname{relint}}
+\newcommand{\cone}{\operatorname{cone}}
+\newcommand{\Stab}{\operatorname{Stab}}
+
+\title{Zero-Inflation Facet Collars and Exact Syzygy-Reduced $\SE$ Harmonic Certification\\
+for Three-Dimensional Polytope Packing}
+\author{Anders Houlberg\\
+\small Ainders Math Lab, Copenhagen, Denmark\\
+\small \href{mailto:anders@ainders.dk}{\texttt{anders@ainders.dk}}\quad \href{https://orcid.org/0009-0001-5943-3957}{ORCID: 0009-0001-5943-3957}}
+\date{Version 1.0.0 --- 22 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a general geometric and computational certification methodology for proving rigorous upper bounds on the congruent ($\SE$) packing density $\delta_{\mathrm{pack}}(K)$ of three-dimensional convex polytopes $K \subset \R^3$ within the harmonic-analysis linear programming framework of de Oliveira Filho and Vallentin~\cite{OV18} (extending Cohn--Elkies~\cite{CE03}) and its multi-spin $\SE$ certification implementation pioneered by Xiang~\cite{Xiang26}.
+Our methodological and empirical contributions are sixfold.
+First, we prove the \emph{General Fiber-Extremality Facet-Collar Coverage Theorem} for arbitrary full-dimensional convex $3$-polytopes $K$ without requiring central symmetry: for any $(G \times G)^+$-invariant real positive-type witness, every contact pose on the boundary of the Minkowski difference $D(R) = K - RK$ is covered by a finite, symmetry-reduced atlas of exact facet--vertex ($F$-$V$) and transverse edge--edge ($E$-$E$) charts modulo $(G \times G)^+ \rtimes \langle \iota \rangle$ (with vertex normal cones triangulated from their $\Stab_G(v)$-invariant interior ray $c_v \in \operatorname{int}(N_K(v))$), guaranteeing explicit degeneracy resolution, zero overlap leakage ($r_{\mathrm{chart}} \ge r_c$ everywhere), and an exact zero-gap seam overlapping an $\varepsilon$-inflated bulk certifier. This eliminates the $(1+\varepsilon)^3$ volumetric inflation penalty ($\Delta = 0$) incurred by inflated-body certifiers.
+Second, we formulate an exact zero-sampling symbolic syzygy and multi-axis folding protocol, carefully distinguishing the unnormalized geometric coordinate field $F_{\mathrm{geom}}$, the rational witness/reduction field $K_{\mathrm{wit}}$, the algebraic coefficient field of individual invariants, and interval-enclosed irrational constants.
+Third, we establish a four-tier verification architecture separating Lean~4 algebraic kernel proofs, exact symbolic and quadrature cross-checks, zero-FMA hardware \texttt{FE\_UPWARD} interval trees with fail-closed dynamic-symbol checks and explicit gradual-underflow assumption disclosure, and reproducible one-command Linux cross-verification across all three published congruent records.
+Fourth, we computationally verify the general coverage theorem across six canonical $3$-polytopes plus eight adversarial regression solids (including an asymmetric tetrahedron with $\hat{v} \notin N_K(v)$, a parallel-normal tetrahedron, a chiral disphenoid, scale-invariance cubes at $10^{-8}$ and $10^{6}$, a non-unit H-representation cube, a near-coplanar $7$-facet polytope with $420$ exact combinatorial $F$-$V$ subcones, and a corner-truncated cube with shortest physical edge $\approx 4.17\times 10^{-6}$, internally normalized $\approx 2.49\times 10^{-6}$: $13{,}704$ contact poses with $0$ uncovered poses and $97{,}068$ boundary and interior samples with $0$ overlap leaks exceeding the mixed absolute--relative tolerance $10^{-11}\max(1, r_c/\mathrm{scale})$; maximum observed one-sided leakage shortfall $(r_c - r_{\mathrm{chart}})/\max(\mathrm{scale}, r_c) \le 5.3\times 10^{-15}$ and maximum pose-reconstruction error $\le 2.2\times 10^{-14}$), and synthesize our three published zero-inflation congruent $\SE$ preprints: regular octahedra ($\delta_{\mathrm{pack}}(O) \le 0.972854901$, \texttt{102b v2.0.0}~\cite{Hou102b}), regular dodecahedra ($\delta_{\mathrm{pack}}(D) \le 0.936902555$, \texttt{102c v2.0.0}~\cite{Hou102c}), and regular cuboctahedra ($\delta_{\mathrm{pack}}(K_{\mathrm{co}}) \le 0.960157007$, \texttt{102e v1.0.0}~\cite{Hou102e}), all included as provisional (\texttt{*}) entries in \texttt{teorth/optimizationproblems} (most recently PR~\texttt{\#1374}).
+Fifth, we compare this $6$D $\SE$ certification workload ($22.36\times 10^9$ printed \texttt{nodes} plus $144.3\times 10^6$ \texttt{dom} leaves, i.e., $22.51\times 10^9$ all-node binary-tree nodes across $54$ runs) against our companion $3$D translative polytope preprint~\cite{HouD1} ($\delta_T(T) \le 0.367565074$, $\delta_T(K_{\mathrm{co}}) \le 0.918912684$, $\delta_T(O) \le 0.950481232$, $\delta_T(K_{\mathrm{tc}}) \le 0.976556065$), where fixing orientation reduces hardware $3$D branch-and-bound to $28{,}628$ binary-tree nodes ($14{,}317$ leaves, $40.4\,\mathrm{ms}$ in the archived Apple~Clang logs; aggregate ratio $\approx 7.86\times 10^5$) and permitted an independent blind exact integer-rational de Casteljau Bernstein exterior proof over $351$ angular triangles ($101$ triangles for tetrahedra/cuboctahedra) with zero floating-point reliance.
+Sixth, we document exploratory icosahedral diagnostics illustrating an empirical asphericity gap against the three-dimensional Cohn--Elkies--Kepler sphere handicap: despite sharing $\Ih$ symmetry and circumradius ratio with the dodecahedron, the icosahedron's lower volume excess ($+20.7\%$ over its inscribed sphere vs.\ $+32.5\%$ for the dodecahedron) recovers only $-4.66\%$ over our finite-degree radial baseline ($0.897665$ unregularized; $0.894892$ infeasible round-3 full-$\Ih$ iterate), short of the $5.04\%$ break-even reduction relative to the published Cohn--Elkies Table~3 radial benchmark ($5.11\%$ relative to our finite-degree baseline) required to beat the inscribed-sphere Kepler bound and the published Flyspeck free-slack bound $0.893429405^*$ (\texttt{102d v1.0.0}~\cite{Hou102d}).
+\end{abstract}
+
+\section{Introduction and Attribution}
+
+Determining sharp upper bounds on the maximum packing density $\delta_{\mathrm{pack}}(K)$ of congruent copies $\{x_i + R_i K\}$ ($(x_i, R_i) \in \SE$) of a three-dimensional convex body $K \subset \R^3$ is a central problem in discrete geometry. For balls, the Cohn--Elkies linear programming bound~\cite{CE03} relies purely on radial functions and yields sharp or near-sharp bounds in high dimensions. For nonspherical three-dimensional polytopes, Dostert, Guzm\'an, de Oliveira Filho, and Vallentin~\cite{DGOV17} developed semidefinite programming bounds for \emph{translative} packings ($\delta_T(K)$, fixed orientation), obtaining refereed upper bounds for tetrahedrally symmetric bodies including the regular tetrahedron, cuboctahedron, octahedron, truncated tetrahedron, truncated cube, and rhombicuboctahedron (later sharpened and extended to additional bodies including the truncated cuboctahedron in Dostert's dissertation~\cite{Dostert17}, incorporating master's-thesis results of A.~P\"utz). For \emph{congruent} packings with free rotations in $\SO$, de Oliveira Filho and Vallentin~\cite{OV18} established the general $\SE$ harmonic-analysis linear programming theorem, expressing positive-type witnesses via unitary representations of $\SE$.
+
+Turning the Oliveira Filho--Vallentin theorem into explicit, computer-verified congruent packing bounds in $\R^3$ requires solving two coupled problems: constructing strong multi-spin $\SE$ positive-type polynomial--Gaussian witnesses $f(x, R)$, and rigorously certifying global non-positivity $f(x, R) \le 0$ across the six-dimensional non-overlapping domain
+\[
+  \Omega(K) := \bigl\{ (x, R) \in \R^3 \times \SO : x \notin \operatorname{int}(K - RK) \bigr\}.
+\]
+Xiang~\cite{Xiang26} pioneered the practical multi-spin $\SE$ harmonic SDP formulation and directed-rounding interval branch-and-bound certifier (\texttt{proof\_s28\_s5}), obtaining the first certified harmonic-analysis upper bound for congruent packings of regular dodecahedra ($\delta_{\mathrm{pack}}(D) \le 0.974382123$) together with higher-degree uncertified numerical estimates near $0.937249$ (raw $\approx 0.936687$ multiplied by $(1 + 2\times 10^{-4})^3$). Our bulk certifiers and verification harnesses directly adapt code and design patterns from Xiang's MIT-licensed implementation~\cite{Xiang26}.
+
+\subsection{The Inflation Bottleneck and Our Specific Contribution}
+
+A fundamental obstacle in six-dimensional branch-and-bound certification over $\Omega(K)$ is the non-smooth boundary $\partial(K - RK)$, where two copies touch along faces, edges, or vertices. Standard bulk interval certifiers prune boxes proved wholly inside $(1+\varepsilon)\operatorname{int}(K - RK)$ using an overlap witness with inflation parameter $\varepsilon > 0$. Because every point outside $(1+\varepsilon)D(R)$ lies at radial distance at least $\varepsilon r_c(u, R) \ge 2\varepsilon r_{\mathrm{in}}$ from $\partial D(R)$, whenever the witness $f$ is strictly negative on $\Omega((1+\varepsilon)K)$ and the interval enclosure converges as box widths shrink, boxes straddling $\partial((1+\varepsilon)D(R))$ eventually either fall wholly inside $(1+\varepsilon)\operatorname{int}(D(R))$ or are certified negative without resolving the non-smooth contact locus $\partial D(R)$ itself. However, this certifies only the inflated body $(1+\varepsilon)K$ and therefore multiplies the certified density bound by $(1+\varepsilon)^3$:
+\[
+  \varepsilon = 0.01 \implies (1+\varepsilon)^3 - 1 = 0.030301, \qquad
+  \varepsilon = 0.02 \implies (1+\varepsilon)^3 - 1 = 0.061208.
+\]
+Even $\varepsilon = 2\times 10^{-3}$ increases the density bound by a multiplicative factor $(1.002)^3 \approx 1.006012$ (forfeiting $\approx 5.7\times 10^{-3}$ in density near $\delta \approx 0.95$)---larger than the margin separating state-of-the-art harmonic witnesses from several tight prior benchmarks (e.g., $5.78\times 10^{-5}$ for \texttt{102b} over~\cite{DGOV17}). Conversely, for tightly optimized witnesses whose contact values approach zero near optimal touching configurations, shrinking $\varepsilon \to 0$ inside a Cartesian bulk domain degrades the available negativity margin near active contact strata and forces severe subdivision along the non-smooth face--vertex and edge--edge strata of $\partial D(R)$.
+
+To be clear about attribution and scope: the harmonic-analysis bound theorem is due to de Oliveira Filho and Vallentin~\cite{OV18}, the multi-spin $\SE$ SDP and bulk Taylor-model certification architecture is due to Xiang~\cite{Xiang26}, and Minkowski-sum exposed-face additivity is classical convex geometry. Our contribution is the \emph{zero-inflation certification architecture, exact algebraic folding protocol, comparative complexity analysis, and reproducible verification stack} layered on top of~\cite{OV18,Xiang26}:
+\begin{enumerate}
+  \item \textbf{Zero-Inflation Facet Collars ($\Delta = 0$):} A general fiber-extremality coverage theorem (Section~\ref{sec:collar}) covering the exact contact neighborhood $r \in [r_c(u, R), (1+\tau_{\mathrm{hi}})r_c(u, R)]$ by finitely many smooth $F$-$V$ and $E$-$E$ charts modulo $(G \times G)^+ \rtimes \langle \iota \rangle$ (algebraic once angular coordinates are rationalized via half-angle/tangent parametrizations as in Remark~\ref{rem:fma-caveat}), paired with an $\varepsilon$-inflated bulk certifier across a strictly overlapping seam.
+  \item \textbf{Exact Symbolic Syzygy \& Axis Folding:} Zero-sampling polynomial proofs reducing redundant angular invariants over explicit algebraic coordinate and witness fields (Section~\ref{sec:syzygy}).
+  \item \textbf{Four-Tier Verification \& Linux Cross-Verification:} A strict separation of Lean~4 kernel theorems, exact symbolic/quadrature checks, zero-FMA hardware interval trees, and one-command Linux cross-verification (Sections~\ref{sec:tiers} and~\ref{sec:linux}).
+  \item \textbf{Cross-Regime Synthesis ($6$D Congruent vs.\ $3$D Translative vs.\ Kepler Floor):} A unified quantitative synthesis of three certified congruent $\SE$ preprints (\texttt{102b}, \texttt{102c}, \texttt{102e}), four certified $3$D translative records (\texttt{D1}) with exact rational Bernstein complexity comparison, and exploratory icosahedral diagnostics (\texttt{C1} vs.\ \texttt{102d}) (Sections~\ref{sec:results}--\ref{sec:phase-transition}).
+\end{enumerate}
+
+\section{General Fiber-Extremality Facet-Collar Coverage Theorem}\label{sec:collar}
+
+Let $K \subset \R^3$ be a full-dimensional convex $3$-polytope. Translating $K$ does not change $\delta_{\mathrm{pack}}(K)$, so we place the origin in the interior of $K$ (e.g., at a Chebyshev center) and choose $0 < r_{\mathrm{in}} \le R_{\mathrm{out}}$ such that
+\[
+  B(0, r_{\mathrm{in}}) \subset K \subset B(0, R_{\mathrm{out}}).
+\]
+We do \emph{not} assume $K = -K$. Let $G := \{g \in \OO : gK = K\}$ be the full orthogonal symmetry group of $K$, $G^+ := G \cap \SO$ its proper subgroup, and $\mathcal{F}(K), \mathcal{E}(K), \mathcal{V}(K)$ the finite sets of facets ($2$-faces), edges ($1$-faces), and vertices ($0$-faces) of $K$. For any $w \in \R^3$, denote the support function and exposed face by
+\[
+  h_K(w) := \max_{p \in K} w \cdot p, \qquad
+  K^w := \{p \in K : w \cdot p = h_K(w)\},
+\]
+with $K^0 := K$. For any nonempty face $F \triangleleft K$, let $N_K(F) := \{w \in \R^3 : F \subset K^w\}$ be its closed outward normal cone.
+
+For $R \in \SO$, two congruent copies $K$ and $x + RK$ have disjoint interiors if and only if $x \notin \operatorname{int}(D(R))$, where $D(R) := K - RK$ is the Minkowski difference $3$-polytope (using $\operatorname{int}(K - RK) = \operatorname{int}K - R\operatorname{int}K$ for full-dimensional convex bodies). Its support function is
+\[
+  h_{D(R)}(w) = h_K(w) + h_{-RK}(w) = h_K(w) + h_K(-R^T w).
+\]
+Because $B(0, r_{\mathrm{in}}) \subset K \subset B(0, R_{\mathrm{out}})$, every $z \in B(0, 2 r_{\mathrm{in}})$ writes as $z = (z/2) - R(-R^T z/2) \in D(R)$, and every $p - Rq \in D(R)$ satisfies $\|p - Rq\| \le 2 R_{\mathrm{out}}$. Thus $B(0, 2r_{\mathrm{in}}) \subset D(R) \subset B(0, 2R_{\mathrm{out}})$, and in spherical coordinates $x = r u$ ($u \in S^2$, $r \ge 0$), non-overlap is equivalent to $r \ge r_c(u, R)$ where
+\begin{equation}\label{eq:gen-rc}
+  r_c(u, R)
+  := \inf_{\substack{w \in S^2 \\ w \cdot u > 0}}
+     \frac{h_K(w) + h_K(-R^T w)}{w \cdot u},
+  \qquad
+  2 r_{\mathrm{in}} \le r_c(u, R) \le 2 R_{\mathrm{out}}.
+\end{equation}
+
+\subsection{Symmetry Group Action and Witness Invariance Without Central Symmetry}
+
+Equip $\SO$ with its unique bi-invariant probability Haar measure $dR$ ($\int_{\SO} dR = 1$), so that the $\SE$-mean of an integrable function $f : \SE \to \R$ is $\hat{f}(0) := \int_{\R^3} \int_{\SO} f(x, R)\,dR\,dx$. By de Oliveira Filho and Vallentin~\cite{OV18}, if $f$ is a continuous integrable real positive-type function on $\SE$ satisfying $f(x, R) \le 0$ for all $(x, R) \in \Omega(K)$ and $\hat{f}(0) > 0$, then $\delta_{\mathrm{pack}}(K) \le \vol(K)\, f(0, I)/\hat{f}(0)$.
+
+Define the matched-determinant symmetry group
+\[
+  (G \times G)^+ := \bigl\{ (g_1, g_2) \in G \times G : \det g_1 = \det g_2 \bigr\}
+\]
+acting on $\R^3 \times \SO$ by $(g_1, g_2) \cdot (x, R) := (g_1 x, g_1 R g_2^{-1})$, together with the copy-exchange involution
+\[
+  \iota(x, R) := (-R^T x, R^T), \qquad \text{or on }(u, R): \quad \iota(u, R) = (-R^T u, R^T).
+\]
+Since $\iota(g_1, g_2)\iota = (g_2, g_1)$, these generate the semidirect product $\mathcal{G} := (G \times G)^+ \rtimes \langle \iota \rangle$.
+
+\begin{lemma}[Invariance of Contact Geometry and Symmetrized Positive-Type Witnesses]\label{lem:sym-gen}
+For every full-dimensional convex $3$-polytope $K$ (whether or not $K = -K$):
+\begin{enumerate}
+  \item Every $(g_1, g_2) \in (G \times G)^+$ preserves $\SO$ (since $\det(g_1 R g_2^{-1}) = (\det g_1)(\det g_2) = +1$), maps $D(R)$ onto $D(g_1 R g_2^{-1}) = g_1 D(R)$, and preserves $r_c(u, R)$.
+  \item The involution $\iota$ satisfies $-R^T x \in D(R^T) \iff x \in D(R)$, preserves $r_c(u, R)$, and preserves every real continuous positive-type function $f$ on $\SE$ (since $(x, R)^{-1} = (-R^T x, R^T)$ and real Hermitian positive-type functions satisfy $f(g^{-1}) = f(g)$). Consequently, any real continuous positive-type function $f$ that is $(G \times G)^+$-invariant ($f(g_1 x, g_1 R g_2^{-1}) = f(x, R)$) is automatically $\mathcal{G}$-invariant.
+  \item \emph{(Symmetrization without loss)} If $f$ is any real continuous integrable positive-type feasible witness for $K$ on $\Omega(K)$ with $\hat{f}(0) > 0$, then averaging over $G^+ \times G^+$ (and over the two cosets of $G^+ \times G^+$ in $(G \times G)^+$ whenever $G \neq G^+$) yields a $\mathcal{G}$-invariant real positive-type feasible witness $\bar{f}$ satisfying $\bar{f} \le 0$ on $\Omega(K)$, $\widehat{\bar{f}}(0) = \hat{f}(0)$, and $\bar{f}(0, I) \le f(0, I)$, hence achieving at least as strong a packing bound.
+  \item If $w \in S^2$ attains~\eqref{eq:gen-rc} at $(u, R)$, then $w' := -R^T w \in S^2$ attains~\eqref{eq:gen-rc} at $\iota(u, R) = (-R^T u, R')$ (where $R' := R^T$) with exposed faces exchanged: $K^{w'} = K^{-R^T w}$ and $K^{-(R')^T w'} = K^w$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (1), $g_1(K - RK) = g_1 K - g_1 R g_2^{-1}(g_2 K) = K - (g_1 R g_2^{-1})K$. For (2), $x = p - Rq \iff -R^T x = q - R^T p$, and $f(g^{-1}) = \overline{f(g)} = f(g)$ for any real positive-type function on $\SE$. For (3), set $H := G^+ \times G^+$ and define $f_1(x, R) := |G^+|^{-2}\sum_{g_1,g_2\in G^+} f(g_1^{-1}x, g_1^{-1}R g_2)$. Because $H$ preserves $\Omega(K)$, $f_1 \le 0$ on $\Omega(K)$; for any finite collection $\{(x_j, R_j)\}$ and real weights $c_j$, $\sum_{j,k} c_j c_k f_1((x_j,R_j)^{-1}(x_k,R_k)) = |G^+|^{-2} \sum_{j,k,g_1,g_2} c_j c_k f((x_j,R_j g_1)^{-1}(x_k,R_k g_2)) \ge 0$, so $f_1$ is positive type; $\hat{f}_1(0) = \hat{f}(0)$ by Haar invariance of $\SE$; and $f_1(0, I) = |G^+|^{-1}\sum_{h\in G^+} f(0, h) \le f(0, I)$ because $|f(0, h)| \le f(0, I)$ for every positive-type function. If $G \neq G^+$, fix any improper $s \in G \setminus G^+$. Then $H$ is an index-$2$ normal subgroup of $(G \times G)^+$ with coset decomposition $(G \times G)^+ = H \sqcup (s, s)H$ and $(s, s)^2 \in H$. Since $(x, R) \mapsto (sx, sRs^{-1})$ is a group automorphism of $\SE$ preserving $(0, I)$, $\Omega(K)$, and Haar measure, averaging the two cosets via $\bar{f}(x, R) := \frac{1}{2}(f_1(x, R) + f_1(sx, sRs^{-1}))$ preserves positive type, $(0, I)$, $\Omega(K)$, and $\hat{f}(0)$, and yields full $(G \times G)^+$-invariance without requiring $s^2 = I$. For (4), $w' \cdot (-R^T u) = w \cdot u > 0$ and $h_K(w') + h_K(-R w') = h_K(-R^T w) + h_K(w) = h_{D(R)}(w)$, while $-(R')^T w' = -R(-R^T w) = w$.
+\end{proof}
+
+\subsection{Statement and Proof of the General Coverage Theorem}
+
+\begin{theorem}[General Fiber-Extremality Facet-Collar Coverage Theorem]\label{thm:gen-collar}
+Let $K \subset \R^3$ be any full-dimensional convex $3$-polytope with $B(0, r_{\mathrm{in}}) \subset K \subset B(0, R_{\mathrm{out}})$ and orthogonal symmetry group $G$, and let $f : \SE \to \R$ be any $(G \times G)^+$-invariant real continuous positive-type function (hence $\mathcal{G}$-invariant by Lemma~\ref{lem:sym-gen}). Let $\rho_{\max}^2 := (R_{\mathrm{out}}/r_{\mathrm{in}})^2 - 1$.
+\begin{enumerate}
+  \item \textbf{(Facet Classification and Fiber-Extremality Degeneracy Resolution)}
+  For every $(u, R) \in S^2 \times \SO$, let $y := r_c(u, R) u \in \partial D(R)$ and choose any supporting facet $\Phi = D(R)^w$ of $D(R)$ containing $y$, with unit outward normal $w \in S^2$. Then $w \cdot u \ge r_{\mathrm{in}}/R_{\mathrm{out}} > 0$, $r_c(u, R) = (h_K(w) + h_K(-R^T w))/(w \cdot u)$, the compact contact fiber $H := K \cap (y + RK) \subset K^w$ admits an extreme realization $y = p - Rq$ with $p \in \relint(F) \subset K^w$, $q \in \relint(F') \subset K^{-R^T w}$, and $\lin(F - F) \cap R\lin(F' - F') = \{0\}$ ($\dim F + \dim F' \le 2$), and the pair of exposed faces $(K^w, K^{-R^T w})$ satisfies at least one of the following three exhaustive cases (resolving all face--face, face--edge, vertex--vertex, and parallel-edge degeneracies):
+  \begin{itemize}
+    \item \emph{Case $F$-$V$:} $\dim K^w = 2$, so $w = n_f$ is the outward normal of a facet $f = K^w \in \mathcal{F}(K)$, and for any vertex $v' \in \mathcal{V}(K^{-R^T w})$ (not necessarily realizing $y = p - R v'$ on higher-dimensional ties) we have $-R^T n_f \in N_K(v')$ and $h_K(-R^T n_f) = v' \cdot (-R^T n_f)$.
+    \item \emph{Case $V$-$F$:} $\dim K^{-R^T w} = 2$, so $-R^T w = n_{f'}$ is the outward normal of a facet $f' \in \mathcal{F}(K)$, paired with any vertex $v \in \mathcal{V}(K^w)$. Under copy exchange $\iota$, every $V$-$F$ contact maps bijectively to an $F$-$V$ contact.
+    \item \emph{Case $E$-$E$:} $\dim K^w = \dim K^{-R^T w} = 1$, so $K^w = e \in \mathcal{E}(K)$ and $K^{-R^T w} = e' \in \mathcal{E}(K)$ are exposed edges with \emph{strictly transverse} directions ($e_{\mathrm{dir}} \times R e'_{\mathrm{dir}} \neq 0$), and $w \in N_K(e) \cap (-R N_K(e'))$ is the unique unit vector orthogonal to both edge directions with $w \cdot u > 0$.
+  \end{itemize}
+  \item \textbf{(Finite Symmetry-Reduced Chart Atlas)}
+  Modulo $\mathcal{G} = (G \times G)^+ \rtimes \langle \iota \rangle$, every contact pose $(u, R)$ with $r = (1+\tau) r_c(u, R)$ ($\tau \in [0, \tau_{\mathrm{hi}}]$) is represented by a finite atlas consisting of:
+  \begin{itemize}
+    \item one $F$-$V$ chart per $(G \times G)^+$-orbit of $\mathcal{F}(K) \times \mathcal{V}(K)$ with representative $(f_{\mathrm{rep}}, v_{\mathrm{rep}})$, parametrized on $u_a^2 + u_b^2 \le \rho_{\max}^2$, the canonical barycentric simplicial triangulation of $N_K(v_{\mathrm{rep}}) \cap S^2$ centered at the $\Stab_G(v_{\mathrm{rep}})$-invariant interior ray
+    \[
+      c_{v_{\mathrm{rep}}} := \frac{\sum_{f \ni v_{\mathrm{rep}}} n_f}{\bigl\|\sum_{f \ni v_{\mathrm{rep}}} n_f\bigr\|} \in \operatorname{int}(N_K(v_{\mathrm{rep}})) \cap S^2
+    \]
+    and reduced to one representative per $\Stab_G^{\mathrm{eff}}(v_{\mathrm{rep}})$-orbit (where $\Stab_G^{\mathrm{eff}}(v_{\mathrm{rep}}) = \Stab_G(v_{\mathrm{rep}})$ if $\Stab_G(f_{\mathrm{rep}})$ contains an improper symmetry, and $\Stab_{G^+}(v_{\mathrm{rep}})$ otherwise), and twist angle $\psi \in [-\pi/m_f, \pi/m_f]$ ($m_f = |\Stab_{G^+}(f_{\mathrm{rep}})|$); and
+    \item one $E$-$E$ chart per $\mathcal{G}$-orbit of $\mathcal{E}(K) \times \mathcal{E}(K)$ with representative $(e_a, e_b)$, parametrized on $u_a^2 + u_b^2 \le \rho_{\max}^2$, signed dihedral angles $(\alpha, \phi) \in [-\alpha_a, \alpha_a] \times [-\alpha_b, \alpha_b]$ (where $2\alpha_a, 2\alpha_b$ are the dihedral normal-cone angles between the two incident facets of $e_a, e_b$; folded independently to $\alpha \ge 0$ when $\Stab_{G^+}(e_a)$ contains a proper face-swap $180^\circ$ rotation, to $\phi \ge 0$ when $\Stab_{G^+}(e_b)$ does, and to $\alpha \le \phi$ via $\iota$ whenever $e_a = e_b$), and twist angle $\theta \in [-\pi, \pi]$ (folded to $[0, \pi]$ when matched-determinant endpoint-reversing reflections exist in $\Stab_G(e_a) \times \Stab_G(e_b)$).
+  \end{itemize}
+  \item \textbf{(Zero Overlap Leakage and Sound Pruning)}
+  Every point of every $F$-$V$ and $E$-$E$ chart defines a valid unit vector $w \in S^2$ with $w \in N_K(f_{\mathrm{rep}})$ (or $N_K(e_a)$), $-R^T w \in N_K(v_{\mathrm{rep}})$ (or $N_K(e_b)$), and $w \cdot u = (1 + u_a^2 + u_b^2)^{-1/2} > 0$, so its chart radius is an exact support quotient satisfying
+  \[
+    r_{\mathrm{chart}} = \frac{h_K(w) + h_K(-R^T w)}{w \cdot u} \ge r_c(u, R)
+  \]
+  everywhere on the chart (including degenerate boundaries where edge directions become parallel). Consequently, certifying $f((1+\tau)r_{\mathrm{chart}} u, R) \le 0$ never leaks into $\operatorname{int}(D(R))$, and pruning any box proved to satisfy $r_{\mathrm{chart}} > 2 R_{\mathrm{out}}$ or to admit another separating direction $w'$ with $w' \cdot u > 0$ and $(h_K(w') + h_K(-R^T w'))/(w' \cdot u) < r_{\mathrm{chart}}$ preserves at least one active representative of every contact pose.
+  \item \textbf{(Zero-Gap Collar-to-Bulk Seam)}
+  Let $\varepsilon_{\mathrm{bulk}} > 0$ be the bulk inflation parameter with nonnegative outward interval enclosure $[\varepsilon_{\mathrm{lo}}, \varepsilon_{\mathrm{hi}}]$. If $\tau_{\mathrm{hi}} > \varepsilon_{\mathrm{hi}}$ and the bulk inner radius satisfies
+  \begin{equation}\label{eq:gen-seam}
+    r_{\mathrm{bulk,min}} \le 2 r_{\mathrm{in}}(1 + \varepsilon_{\mathrm{lo}}),
+  \end{equation}
+  then every non-overlapping pose $(r u, R) \in \Omega(K)$ is $\mathcal{G}$-equivalent either to a collar point with $\tau \in [0, \tau_{\mathrm{hi}}]$ or to a bulk point with $r \ge r_{\mathrm{bulk,min}}$ and $x \notin \operatorname{int}((1+\varepsilon_{\mathrm{hi}})D(R))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~1.} Since $D(R)$ is a $3$-polytope with $0 \in \operatorname{int}(D(R))$ and $y = r_c(u, R) u \in \partial D(R)$, at least one $2$-dimensional facet $\Phi = D(R)^w$ of $D(R)$ contains $y$, where $w \in S^2$ is the outward unit normal of $\Phi$. Because $0 \in \operatorname{int}(D(R))$, $h_{D(R)}(w) = w \cdot y = r_c(u, R)(w \cdot u) > 0$, whence $w \cdot u > 0$ and $r_c(u, R) = h_{D(R)}(w)/(w \cdot u)$. Moreover, $h_K(w) \ge r_{\mathrm{in}}$, $h_K(-R^T w) \ge r_{\mathrm{in}}$, and $r_c(u, R) \le 2 R_{\mathrm{out}}$, so
+\[
+  w \cdot u = \frac{h_K(w) + h_K(-R^T w)}{r_c(u, R)} \ge \frac{2 r_{\mathrm{in}}}{2 R_{\mathrm{out}}} = \frac{r_{\mathrm{in}}}{R_{\mathrm{out}}}.
+\]
+In any orthonormal frame $[w, e_1, e_2]$ writing $u = (w + u_a e_1 + u_b e_2)/\sqrt{1 + u_a^2 + u_b^2}$, this gives $1 + u_a^2 + u_b^2 = (w \cdot u)^{-2} \le (R_{\mathrm{out}}/r_{\mathrm{in}})^2$, i.e., $u_a^2 + u_b^2 \le \rho_{\max}^2$.
+
+By Minkowski-sum exposed-face additivity, $\Phi = D(R)^w = K^w - R K^{-R^T w}$ has dimension $2$, whereas $K^w$ and $K^{-R^T w}$ are proper exposed faces of $K$ (since $w \neq 0$), so $\dim K^w, \dim K^{-R^T w} \in \{0, 1, 2\}$. This directly yields the three exhaustive facet cases:
+\begin{itemize}
+  \item If $\dim K^w = 2$, then $f := K^w \in \mathcal{F}(K)$ has unit outward normal $w = n_f$, and any vertex $v' \in \mathcal{V}(K^{-R^T w})$ satisfies $v' \cdot (-R^T w) = h_K(-R^T w)$ and $-R^T w \in N_K(v')$ (Case~$F$-$V$, automatically encompassing face--face and face--edge contacts).
+  \item If $\dim K^{-R^T w} = 2$, the symmetric argument gives Case~$V$-$F$, which Lemma~\ref{lem:sym-gen}(4) maps bijectively to Case~$F$-$V$ under $\iota$.
+  \item Otherwise $\dim K^w \le 1$ and $\dim K^{-R^T w} \le 1$. Because $\dim(K^w - R K^{-R^T w}) = \dim \Phi = 2$, the subspaces $\lin(K^w - K^w)$ and $R\lin(K^{-R^T w} - K^{-R^T w})$ must together span the $2$-dimensional plane $w^\perp$, forcing $\dim K^w = \dim K^{-R^T w} = 1$ with strictly transverse edge directions $e_{\mathrm{dir}} \times R e'_{\mathrm{dir}} \neq 0$ (Case~$E$-$E$).
+\end{itemize}
+To exhibit the accompanying non-redundant contact witness for $y$ itself, consider the nonempty compact convex fiber $H := K \cap (y + RK) = \{p \in K : \exists q \in K,\; p - Rq = y\} \subset K^w$. By Krein--Milman in $\R^3$, $H$ possesses an extreme point $p \in H$ with unique partner $q := R^T(p - y) \in K^{-R^T w}$. Let $F \triangleleft K^w$ and $F' \triangleleft K^{-R^T w}$ be the unique minimal faces of $K$ containing $p$ and $q$, so $p \in \relint(F)$ and $q \in \relint(F')$. If a nonzero $v$ lay in $\lin(F - F) \cap R\lin(F' - F')$, then for sufficiently small $\eta > 0$ both $p \pm \eta v \in F \subset K$ and $q \pm \eta R^T v \in F' \subset K$, giving $(p \pm \eta v) - R(q \pm \eta R^T v) = y$ and hence $p \pm \eta v \in H$, contradicting extremality of $p$. Since both subspaces lie in $w^\perp$, $\dim F + \dim F' \le 2$; even if $y$ is a vertex of $\Phi$ ($\dim F = \dim F' = 0$), the supporting facet $\Phi \ni y$ still assigns $(u, R)$ cleanly to Case~$F$-$V$, $V$-$F$, or transverse~$E$-$E$.
+
+\emph{Part~2.} For Case~$F$-$V$, choose $(g_1, g_2) \in (G \times G)^+$ mapping $(f, v')$ to its orbit representative $(f_{\mathrm{rep}}, v_{\mathrm{rep}})$, and replace $(u, R)$ by its $\mathcal{G}$-equivalent pose $(g_1 u, g_1 R g_2^{-1})$. Let $n_1, \dots, n_{d_v}$ be the outward unit normals of the $d_v \ge 3$ facets incident to $v_{\mathrm{rep}}$ in combinatorial cyclic edge-adjacency order. Because $n_i \cdot v_{\mathrm{rep}} = h_K(n_i) \ge r_{\mathrm{in}} > 0$ for every $i$, the sum $s_v := \sum_{i=1}^{d_v} n_i$ satisfies $s_v \cdot v_{\mathrm{rep}} \ge d_v r_{\mathrm{in}} > 0$ (hence $s_v \neq 0$) and lies in the strict interior of the pointed $3$-dimensional convex cone $N_K(v_{\mathrm{rep}}) = \cone\{n_1, \dots, n_{d_v}\}$. Thus $c_{v_{\mathrm{rep}}} := s_v / \|s_v\| \in \operatorname{int}(N_K(v_{\mathrm{rep}})) \cap S^2$ is strictly $\Stab_G(v_{\mathrm{rep}})$-invariant, and the $2 d_v$ barycentric simplicial subcones $\cone(c_{v_{\mathrm{rep}}}, n_i, m_{i,i+1})$ and $\cone(c_{v_{\mathrm{rep}}}, n_{i+1}, m_{i,i+1})$ (with $m_{i,i+1} := (n_i + n_{i+1})/\|n_i + n_{i+1}\|$) cover $N_K(v_{\mathrm{rep}})$ and lie wholly inside $N_K(v_{\mathrm{rep}})$ (avoiding the invalid assumption $\hat{v}_{\mathrm{rep}} \in N_K(v_{\mathrm{rep}})$, which can fail on asymmetric polytopes). Applying a determinant-matched pair in $(\Stab_G(f_{\mathrm{rep}}) \times \Stab_G(v_{\mathrm{rep}}))^+$ maps $w_2 := -R^T n_{f_{\mathrm{rep}}} \in N_K(v_{\mathrm{rep}}) \cap S^2$ into one of the $\Stab_G^{\mathrm{eff}}(v_{\mathrm{rep}})$-orbit representatives of these $2 d_v$ subcones.
+
+Meanwhile, for the rotation parametrization, choose a fixed right-handed orthonormal facet frame $Q_{f_{\mathrm{rep}}} = [n_{f_{\mathrm{rep}}}, e_t, e_b] \in \SO$ and a fixed right-handed orthonormal vertex frame $U_{v_{\mathrm{rep}}} = [\hat{v}_{\mathrm{rep}}, u_1, u_2] \in \SO$ rooted at $\hat{v}_{\mathrm{rep}} := v_{\mathrm{rep}}/\|v_{\mathrm{rep}}\|$. Every $w_2 \in N_K(v_{\mathrm{rep}}) \cap S^2$ satisfies
+\[
+  w_2 \cdot \hat{v}_{\mathrm{rep}} = \frac{w_2 \cdot v_{\mathrm{rep}}}{\|v_{\mathrm{rep}}\|} = \frac{h_K(w_2)}{\|v_{\mathrm{rep}}\|} \ge \frac{r_{\mathrm{in}}}{R_{\mathrm{out}}} > 0,
+\]
+so $U_{v_{\mathrm{rep}}}^T w_2$ lies strictly in the open positive $e_1$-hemisphere. Defining the local minimal rotation $A_0(v) \in \SO$ sending $e_1 \mapsto v$ (for $v_1 > -1$) and setting $A(w_2) := U_{v_{\mathrm{rep}}} A_0(U_{v_{\mathrm{rep}}}^T w_2) \in \SO$ yields a smooth rotation satisfying $A(w_2) e_1 = w_2$ everywhere on $N_K(v_{\mathrm{rep}}) \cap S^2$. With $J = \operatorname{diag}(-1, 1, -1) \in \SO$, any $R \in \SO$ obeying $R w_2 = -n_{f_{\mathrm{rep}}}$ writes as $R = Q_{f_{\mathrm{rep}}} R_x(-\psi) J A(w_2)^T$; finally, multiplying on the left by proper rotations in $\Stab_{G^+}(f_{\mathrm{rep}}) \times \{I\} \cong C_{m_f}$ leaves $w_2 = -R^T n_{f_{\mathrm{rep}}}$ invariant while shifting $\psi$ into $[-\pi/m_f, \pi/m_f]$.
+
+For Case~$E$-$E$, choose $(g_1, g_2) \in (G \times G)^+$ (and $\iota$ if needed) mapping $(e, e')$ to its $\mathcal{G}$-orbit representative $(e_a, e_b)$, and replace $(u, R)$ by the transformed pose. For an edge $e_a$ incident to facets with outward unit normals $n_{a,0}, n_{a,1}$, set its unit bisector $f_{1,a} := (n_{a,0} + n_{a,1})/\|n_{a,0} + n_{a,1}\|$, $f_{2,a} := f_{1,a} \times e_{a,\mathrm{dir}}$, and right-handed canonical frame $B_a = [e_{a,\mathrm{dir}}, f_{2,a}, f_{1,a}] \in \SO$, with normal-cone half-width $\alpha_a = \frac{1}{2}\arccos(n_{a,0} \cdot n_{a,1}) \in (0, \pi/2)$ (and analogously $B_b, \alpha_b$ for $e_b$). Then $w = B_a R_x(\alpha) e_3$ ($\alpha \in [-\alpha_a, \alpha_a]$) and $-R^T w = B_b R_x(\phi) e_3$ ($\phi \in [-\alpha_b, \alpha_b]$). With $J_z = \operatorname{diag}(1, -1, -1) \in \SO$, every $R \in \SO$ obeying $R(-R^T w) = -w$ writes as $R = B_a R_x(\alpha) R_z(\theta) J_z R_x(-\phi) B_b^T$ for $\theta \in [-\pi, \pi]$. The conditional symmetry folds compose cleanly in the following order:
+\begin{enumerate}
+  \item If $\Stab_{G^+}(e_a)$ contains the proper $180^\circ$ face-swap rotation $\operatorname{diag}(-1,-1,1)$ in $B_a$, then $(s_a, I) \in (G \times G)^+$ flips $\alpha \mapsto -\alpha$ while leaving $\phi$ invariant (shifting $\theta$ by $\pi \pmod{2\pi}$), folding $\alpha \in [0, \alpha_a]$; symmetrically $(I, s_b)$ folds $\phi \in [0, \alpha_b]$ when $\Stab_{G^+}(e_b)$ contains a proper face-swap.
+  \item If $e_a = e_b$, copy exchange $\iota$ maps $(\alpha, \phi, \theta) \mapsto (\phi, \alpha, \theta)$, enforcing $\alpha \le \phi$.
+  \item If both edges admit matched-determinant endpoint-reversing reflections $D = \operatorname{diag}(-1, 1, 1)$ in $B_a, B_b$, then $D R_x(\alpha) = R_x(\alpha) D$, $D R_x(-\phi) = R_x(-\phi) D$, and $D R_z(\theta) J_z D = R_z(-\theta) J_z$, folding $\theta \in [0, \pi]$ independently of $(\alpha, \phi)$.
+\end{enumerate}
+In particular, on an asymmetric edge whose stabilizer still contains an endpoint-reversing reflection (such as the square--triangle edge of the regular cuboctahedron), face-swap symmetry is absent ($\alpha \in [-\alpha_a, \alpha_a]$ remains signed) while endpoint-reversal symmetry still folds $\theta \in [0, \pi]$; on a generic asymmetric edge with trivial stabilizer (such as a generic tetrahedron), neither face-swap nor endpoint-reversal folding is available, so $\alpha \in [-\alpha_a, \alpha_a]$, $\phi \in [-\alpha_b, \alpha_b]$, and $\theta \in [-\pi, \pi]$ remain unfolded (with $\alpha \le \phi$ still enforced by $\iota$ when $e_a = e_b$).
+
+\emph{Parts~3 and~4.} Because every $F$-$V$ subcone lies in $N_K(v_{\mathrm{rep}})$ and every $E$-$E$ angle lies in $[-\alpha_a,\alpha_a]\times[-\alpha_b,\alpha_b]$, the chart support formulas evaluate the exact support functions $h_K(w)$ and $h_K(-R^T w)$, making Part~3 immediate from~\eqref{eq:gen-rc}. For Part~4, any $(ru, R) \in \Omega(K)$ has $r \ge r_c(u, R) \ge 2 r_{\mathrm{in}}$. If $r \le (1 + \tau_{\mathrm{hi}}) r_c(u, R)$, it is covered by a collar chart via Part~2. Otherwise $r > (1 + \tau_{\mathrm{hi}}) r_c(u, R) > (1 + \varepsilon_{\mathrm{hi}}) r_c(u, R) \ge (1 + \varepsilon_{\mathrm{lo}}) r_c(u, R)$, so $x \notin \operatorname{int}((1+\varepsilon_{\mathrm{hi}})D(R))$ and $r > 2 r_{\mathrm{in}}(1 + \varepsilon_{\mathrm{lo}}) \ge r_{\mathrm{bulk,min}}$.
+\end{proof}
+
+\subsection{Computational Verification Across Canonical and Adversarial Polytopes}
+
+The standalone pure-Python-stdlib script \texttt{verify\_general\_collar\_theorem.py} accepts a well-conditioned irredundant H-representation (validating numeric types before exact common-scale reduction and context-independent $60$-digit \texttt{Decimal} normalization of both $n_i$ and $b_i$ by $\|n_i\|$---handling binary64 row multipliers from $2^{-1074}$ to $1.1\times 10^{308}$ as well as exact extreme-scale \texttt{Fraction}/\texttt{Decimal} row multipliers such as $2^{-1074}$, $1.1\times 10^{308}$, $10^{309}$, and $5{,}000$-digit rationals without float round-tripping while explicitly rejecting unsupported subnormal or overflowing physical scales via exact rational comparisons and converting physical scale, $r_{\mathrm{in}}$, $R_{\mathrm{out}}$, and facet offsets via exact single-rounded rational square roots without Decimal double-rounding, and assuming normalized feature separations $\ge 10^{-5}$ above the $10^{-7}$ incidence tolerance and moderate aspect ratios while intentionally probing below $10^{-5}$ in stress tests \texttt{R7} and \texttt{R8}) together with a caller-supplied finite orthogonal symmetry group $G$ (exact invariance of $K$ under $G$ is a caller precondition; geometric permutation matching verifies invariance within $10^{-7}$) and expected orbit counts. It solves every $3\times 3$ facet-triple vertex system directly in exact rational arithmetic (with zero floating-point determinant or feasibility pre-filtering, distinguishing exact rational polytopes, where all vertices satisfy exact rational feasibility and $\rho_{\max}^2 = R_{\mathrm{out}}^2/r_{\mathrm{in}}^2 - 1 \in \Q$ is exact, from tolerance-reconstructed binary64 approximations of irrational $\Ih$ solids such as the dodecahedron and icosahedron, where $\rho_{\max}^2$ is bounded conservatively above all reconstructed triple intersections, reconstructing physical vertex coordinates and public $h_{K_{\Q}}$---validating exact \texttt{int}/\texttt{Fraction}/\texttt{Decimal}/\texttt{float} finiteness without premature float overflow---directly via exact single-rounded rational arithmetic over the complete set of exactly feasible rational extreme points kept distinct from nominal combinatorial vertices, with a corresponding complete exact rational edge incidence list, and providing exact rational physical contact-radius evaluation---using exact cofactor inverse-transpose normals $-\operatorname{cof}(R)\,n$, exact rational edges, and $h_{K_{\Q}}(-R^T w)$ directly for the stored matrix $R$ without assuming exact $R^T R = I$, matching the cofactor VF convention used in the binary64 and \texttt{Decimal} contact-radius routines---together with context-independent adaptive directed-rounding \texttt{Decimal} interval physical chart-radius enclosures ($400$--$6{,}400$ digits evaluating $h_{K_{\Q}}(w)$ directly over all exactly feasible extreme points with outward squared-root verification and no integer-string-limit dependency, failing closed if indeterminate and also reconciling the returned binary64 pose $(u, R)$ against the exact physical contact-radius representability range near binary64 overflow/underflow limits, while constructing finite-value diagnostics lazily so valid high-precision rational arguments never trigger integer-string conversion limits)), validates generic seam inequalities via the exact squared rational relation $r_{\mathrm{bulk,min,norm}}^2 \le 4\, r_{\mathrm{in,norm}}^2 (1+\varepsilon)^2$ in $\Q$ together with exact rational normal-range checks and finite binary64 empirical diagnostic checks (always probing a representable bulk-only radius beyond $1+\tau_{\mathrm{hi}}$) anchored to the proven $4 r_{\mathrm{in,norm}}^2$ lower bound, computes a non-underestimating outward binary64 enclosure of $\rho_{\max}^2$ (exact whenever representable) with conditioning-derived disk margins (validated on rotated high-aspect-ratio boxes down to half-width $10^{-4}$, rotated stretched tetrahedra through aspect ratio $1{,}448$, and a rotated shallow $4$-sided roof with apex slope $5\times 10^4$ using a $60$-digit \texttt{Decimal} cone-membership fallback, while recognizing that extreme rotated aspect ratios such as $10^5$ exceed binary64's $10^{-11}$ conditioning envelope), strictly enforces closed chart parameter domains---exact rational closed tangent disk $u_a^2 + u_b^2 \le \rho_{\max}^2$ and exact rational closed simplex $1 - \lambda_1 - \lambda_2 \ge 0$ in $\Q$ (repairing boundary and random samples with the same exact predicates), together with closed binary64 angle intervals---in both $F$-$V$ and $E$-$E$ evaluators plus $\SO$ rotation and $10^{-12}$ unit-vector checks on public contact-radius routines, evaluates both $F$-$V$ and $E$-$E$ chart support functions via nonnegative weighted conic sums of positive facet offsets (with $F$-$V$ weights nonnegative directly and $E$-$E$ weights clamped via $\max(0, \cdot)$ before the positive sum), constructs edge directions directly from facet-normal cross products $n_0 \times n_1$ (eliminating vertex-subtraction cancellation on short edges such as \texttt{R8}'s physical edge $10^{-5}\sqrt{1/3^2+1/4^2}\approx 4.17\times 10^{-6}$, normalized $\approx 2.49\times 10^{-6}$) with explicit $\SO$ frame orthogonality checks, enforces bijective symmetry permutations on facets, vertices, and edges, constructs the $c_v$-centered $F$-$V$ charts using \emph{exact combinatorial flag orbits} $(f_i, f_j)$ (zero centroid-proximity tolerances), computes reference contact radii with a uniform $10^{-14}\max(1, r_c)$ tie threshold across $F$-$V$, $V$-$F$, and $E$-$E$ candidates plus context-independent $60$-digit \texttt{Decimal} fallbacks on near-parallel or grazing $E$-$E$ pairs ($\|e_a \times R e_b\| < 10^{-2}$ or $|w \cdot u| < 5\times 10^{-2}$) and full disputed-radius leakage re-checks (empirically validated on $E$-$E$ twists down to $\theta = 10^{-12}$), verifies the exact rational published release seams directly on transcribed constants matching the published binary64 \texttt{EPS\_CERT\_LO} and \texttt{EPS\_CERT\_HI} header enclosures and hexadecimal collar/bulk endpoints of \texttt{102b} (\nolinkurl{0x1.47b677f6b1a2bp-7}, \nolinkurl{0x1.2a3d70a3d70a3p+0}), \texttt{102c} (\nolinkurl{0x1.47d805e5f30e8p-6}, \nolinkurl{0x1.04fdf3b645a1cp+1}), and \texttt{102e} (\nolinkurl{0x1.47b677f6b1a2bp-7}, \nolinkurl{0x1.01eb851eb851ep+1}) (without fetching external archives at runtime), and audits coverage (comparing reconstruction residuals across all applicable $F$-$V$, $V$-$F$, and $E$-$E$ chart representatives rather than stopping at the first loose match), boundary-plus-interior zero-overlap leakage (reporting leaks exceeding the mixed absolute--relative tolerance $10^{-11}\max(1, r_c/\mathrm{scale})$, with max observed shortfall $(r_c - r_{\mathrm{chart}})/\max(\mathrm{scale}, r_c) \le 5.3\times 10^{-15}$), both outer-radius and competing-direction pruning, and empirical seam coverage (including exact inner-junction equality~\eqref{eq:gen-seam}) across adversarial and random poses. Table~\ref{tab:polytopes} summarizes its execution across six canonical $3$-polytopes plus eight adversarial regression solids, reporting $\max(\|u_{\mathrm{rec}}-u_c\|_2,\; \|R_{\mathrm{rec}}-R_c\|_F,\; |r_{\mathrm{rec}}-r_c|/\max(\mathrm{scale}, r_c))$.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\caption{Computational verification of Theorem~\ref{thm:gen-collar} via \texttt{verify\_general\_collar\_theorem.py} (arguments \texttt{1500 1500}) across 6 canonical polytopes and 8 adversarial regression solids (Max err $= \max(\|u_{\mathrm{rec}}-u_c\|_2, \|R_{\mathrm{rec}}-R_c\|_F, |r_{\mathrm{rec}}-r_c|/\max(\mathrm{scale}, r_c))$; Leaks counts samples violating $r_{\mathrm{chart}} \ge r_c$ beyond the mixed absolute--relative tolerance $10^{-11}\max(1, r_c/\mathrm{scale})$, with max observed shortfall $(r_c - r_{\mathrm{chart}})/\max(\mathrm{scale}, r_c) \le 5.3\times 10^{-15}$).}
+\label{tab:polytopes}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Polytope & $G$ ($|G|$) & CS & $(V,E,F)$ & Charts & $\rho_{\max}^2$ & Poses & Uncov. & Max err & Leaks \\
+\midrule
+1. Octahedron & $\Oh$ (48) & Yes & $(6,12,8)$ & 2 (\texttt{FV}, \texttt{EE}) & $2$ & 1,746 & \textbf{0} & $1.44\times 10^{-15}$ & \textbf{0}/3,054 \\
+2. Dodecahedron & $\Ih$ (120) & Yes & $(20,30,12)$ & 2 (\texttt{FV}, \texttt{EE}) & $14{-}6\sqrt{5}$ & 1,782 & \textbf{0} & $2.21\times 10^{-15}$ & \textbf{0}/3,054 \\
+3. Icosahedron & $\Ih$ (120) & Yes & $(12,30,20)$ & 2 (\texttt{FV}, \texttt{EE}) & $14{-}6\sqrt{5}$ & 1,782 & \textbf{0} & $2.03\times 10^{-15}$ & \textbf{0}/3,054 \\
+4. Cuboctahedron & $\Oh$ (48) & Yes & $(12,24,14)$ & \textbf{3} (\texttt{SV}, \texttt{TV}, \texttt{EE}) & $1$ & 1,770 & \textbf{0} & $1.82\times 10^{-15}$ & \textbf{0}/4,692 \\
+5. Degenerate Cube & $\Oh$ (48) & Yes & $(8,12,6)$ & 2 (\texttt{FV}, \texttt{EE}) & $2$ & 1,746 & \textbf{0} & $1.56\times 10^{-15}$ & \textbf{0}/3,054 \\
+6. Tetrahedron & $\Td$ (24) & \textbf{No} & $(4,6,4)$ & 2 (\texttt{FV}, \texttt{EE}) & $8$ & 1,734 & \textbf{0} & $1.61\times 10^{-15}$ & \textbf{0}/3,054 \\
+\midrule
+\textbf{Canonical (6/6)} & --- & --- & --- & --- & --- & \textbf{10,560} & \textbf{0} & $\le 2.3\times 10^{-15}$ & \textbf{0}/19,962 \\
+\midrule
+\texttt{R1}. Asym.\ Tet ($\hat{v}\notin N_K$) & $\{I\}$ (1) & No & $(4,6,4)$ & 37 (16+21) & $3720.25$ & 384 & \textbf{0} & $2.08\times 10^{-15}$ & \textbf{0}/10,608 \\
+\texttt{R2}. Parallel-Norm.\ Tet & $\{I\}$ (1) & No & $(4,6,4)$ & 37 (16+21) & $186$ & 384 & \textbf{0} & $1.51\times 10^{-15}$ & \textbf{0}/10,608 \\
+\texttt{R3}. Chiral Disphenoid & $D_2$ (4) & No & $(4,6,4)$ & 7 (1+6) & $18.06$ & 384 & \textbf{0} & $1.10\times 10^{-15}$ & \textbf{0}/1,428 \\
+\texttt{R4}. Cube (scale $10^{-8}$) & $\Oh$ (48) & Yes & $(8,12,6)$ & 2 (\texttt{FV}, \texttt{EE}) & $2$ & 396 & \textbf{0} & $1.49\times 10^{-15}$ & \textbf{0}/354 \\
+\texttt{R5}. Cube (scale $10^{+6}$) & $\Oh$ (48) & Yes & $(8,12,6)$ & 2 (\texttt{FV}, \texttt{EE}) & $2$ & 396 & \textbf{0} & $1.23\times 10^{-15}$ & \textbf{0}/354 \\
+\texttt{R6}. Non-Unit Cube & $\Oh$ (48) & Yes & $(8,12,6)$ & 2 (\texttt{FV}, \texttt{EE}) & $2$ & 396 & \textbf{0} & $1.65\times 10^{-15}$ & \textbf{0}/354 \\
+\texttt{R7}. 7-Facet ($420$ subc.) & $\{I\}$ (1) & No & $(10,15,7)$ & 190 (70+120) & $2.54$ & 402 & \textbf{0} & $2.11\times 10^{-14}$ & \textbf{0}/26,700 \\
+\texttt{R8}. Short-Edge Cut Cube & $\{I\}$ (1) & No & $(10,15,7)$ & 190 (70+120) & $2$ & 402 & \textbf{0} & $1.46\times 10^{-15}$ & \textbf{0}/26,700 \\
+\midrule
+\textbf{Total (14/14 PASS)} & --- & --- & --- & --- & --- & \textbf{13,704} & \textbf{0} & $\le 2.2\times 10^{-14}$ & \textbf{0}/97,068 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Cuboctahedral Asymmetric Edge and 4-Valent Vertex Structure]\label{rem:cuboct}
+Table~\ref{tab:polytopes} confirms the three geometric features of the regular cuboctahedron $K_{\mathrm{co}} = \{|x_i| \le 1,\; \|x\|_1 \le 2\}$ that drove the certified \texttt{102e v1.0.0} collar engine~\cite{Hou102e}:
+(i)~it has exactly \textbf{3} symmetry-reduced charts---\texttt{SV} (square--vertex), \texttt{TV} (triangle--vertex), and \texttt{EE} (edge--edge, since $O$ acts simply transitively on all $24$ edges);
+(ii)~at each $4$-valent vertex $v_0 = (1,1,0)$, the quadrilateral normal cone $N_{K_{\mathrm{co}}}(v_0) = \{w_x \ge |w_z|,\; w_y \ge |w_z|\}$ has $2 d_v = 8$ canonical barycentric spherical triangles which modulo $\Stab_{\Oh}(v_0) \cong D_2$ (order~$4$) reduce to $2$ barycentric spherical subcones per $F$-$V$ chart ($2 + 2 = 4$ reduced subcones in the generic verifier; neither constituent triangle is itself right-angled, having angles $(39.23^\circ, 45^\circ, 103.39^\circ)$ and $(50.77^\circ, 60^\circ, 76.61^\circ)$), whose union forms the single spherical right-triangle simplex ($90^\circ, 45^\circ, 60^\circ$) parametrized by $w_2 \propto (1, p, q)$ ($0 \le q \le p \le 1$) with $h_{K_{\mathrm{co}}}(w_2) = (1+p)/\sqrt{1+p^2+q^2}$ used in the specialized \texttt{102e} C++ certifier; and
+(iii)~each edge separates one square and one triangle, so for the representative edge $e_0$ joining $(1,1,0)$ and $(1,0,1)$ with the coordinate-swap reflection $\sigma_{yz}(x,y,z) = (x,z,y)$, $\Stab_{\Oh}(e_0) = \{I, \sigma_{yz}\}$ has order~$2$ (no face-swap symmetry: $\alpha \in [-\alpha_{\mathrm{co}}, \alpha_{\mathrm{co}}]$ with $\alpha_{\mathrm{co}} = \frac{1}{2}\arccos(1/\sqrt{3})$ remains signed, while the paired reflection $(\sigma_{yz}, \sigma_{yz})$ still folds $\theta \in [0, \pi]$ and $\iota$ still enforces $\alpha \le \phi$; in~\cite{Hou102e}'s specialized collar engine, the signed $\alpha$ domain is retained in each run while the two executed edge--edge jobs \texttt{EE\_pos} and \texttt{EE\_neg} partition the sign of $\cos\theta$).
+\end{remark}
+
+\section{Exact Syzygy Reduction and Honest Algebraic Field Scope}\label{sec:syzygy}
+
+In the parity-selected multi-spin $\SE$ harmonic witness families used in~\cite{Hou102b,Hou102c,Hou102e} (built from even-degree or $G$-symmetrized radial--angular contractions where odd powers of $r$ cancel), $f(x, R) = \frac{\pi^{3/2}}{(2\sigma_a)^3} e^{-\sigma_a^2 \|x\|^2} P(s; u, R)$ where $P$ is a polynomial in $s = \sigma_a^2 r^2$ and $G$-invariant Stein angular contractions built from a finite frame of symmetry axes $\mathcal{A} \subset S^2$ (e.g., $E_3$ and $F_4$ for $\Oh$; $M_6$ for $\Ih$). Eliminating polynomial syzygies among these invariants prior to $6$D interval evaluation yields substantial speedups without sacrificing exactness (complete reduction matrices and symbolic proofs are archived in~\cite{Hou102b,Hou102c,Hou102e}):
+\begin{itemize}
+  \item For $\Oh$ (\texttt{102b v2.0.0}~\cite{Hou102b} and \texttt{102e v1.0.0}~\cite{Hou102e}), clearing the rational square-norm denominators of the $F_4$ axes $(\pm 1,\pm 1,\pm 1)/\sqrt{3}$ reduces all $46$ tetrahedral-axis Stein groups through axial degree~$8$ and $10$ $E_3$ Newton/orthogonality identities identically into $42$ canonical $E_3$ invariants. Substituting the rational Cayley parametrization $R(t) = (I - [t]_\times)(I + [t]_\times)^{-1}$, homogenizing in $\|u\|^2$, and clearing powers of $1 + \|t\|^2$ and rational coefficient denominators proves every identity with zero sampling in $\Z[u_1,u_2,u_3,t_1,t_2,t_3]$; because the Cayley image is Zariski-dense in $\SO$ (omitting only the measure-zero locus of $180^\circ$ rotations), continuity extends every polynomial identity to all of $S^2 \times \SO$.
+  \item For $\Ih$ (\texttt{102c v2.0.0}~\cite{Hou102c}), working with the unnormalized golden-ratio axes $m_i \in \{(0, \pm 1, \pm \varphi), \text{cyclic}\}$ ($\varphi = (1+\sqrt{5})/2$, $\|m_i\|^2 = L^2 = 1 + \varphi^2 = (5+\sqrt{5})/2$), the even frame power sums $S_d(x) := \sum_{i=1}^6 (m_i \cdot x)^d$ satisfy three exact isotropic syzygies $F_2(x) = F_4(x) = F_8(x) = 0$ in $\Z[\sqrt{5}][x_1, x_2, x_3]$ after subtracting their $\|x\|^d$ and $\|x\|^2 S_6(x)$ projections. Defining the normalized even-degree invariants $I_{2k}(x) := S_{2k}(x)/L^{2k} = \sum_{i=1}^6 (\hat{m}_i \cdot x)^{2k}$, note that although $L \notin \Q(\sqrt{5})$, every integer power $(L^2)^k$ lies in $\Q(\sqrt{5})$; hence individual normalized icosahedral invariants still carry $\Q(\sqrt{5})$ polynomial coefficients (e.g., $[x^4 y^2] I_6 = 3 - 3\sqrt{5}/5$ and $[x^2 y^4] I_6 = 3 + 3\sqrt{5}/5$). Polarizing $F_2 = F_4 = F_8 = 0$ after clearing $L^2$ factors produces a $70 \times 122$ exact $\Q$-linear relation system of rank~$62$ ($17$ auxiliary pivots, $45$ eliminated invariants), yielding an exact \emph{rational} $60 \times 105$ reduction matrix $M_{\mathrm{red}}$ (common denominator~$5625$) mapping $105 \to 60$ canonical groups.
+\end{itemize}
+
+\begin{remark}[Honest Separation of Coordinate Fields, Witness Fields, and Irrational Constants]\label{rem:field-scope}
+We explicitly \emph{do not} claim that arbitrary convex $3$-polytopes admit normalized coordinates, invariant coefficients, inner products, or witnesses over $\Q$ or $\Q(\sqrt{5})$. It is essential to distinguish four objects:
+\begin{enumerate}
+  \item \textbf{Unnormalized geometric coordinate field $F_{\mathrm{geom}} \subset \R$:} $\Q$ for integer-vertex $\Oh$/$\Td$ polytopes (octahedron, cube, cuboctahedron, regular tetrahedron), $\Q(\sqrt{5})$ for unnormalized $\Ih$ golden-ratio coordinates (dodecahedron, icosahedron), $\Q(\sqrt{2})$ for the regular truncated cube (explicitly instantiated in~\cite{HouD1}, and shared by the rhombicuboctahedron), and a general real subfield of $\R$ (algebraic or transcendental) for arbitrary convex $3$-polytopes.
+  \item \textbf{Invariant-polynomial coefficient field:} Individual normalized $\Ih$ invariant polynomials have coefficients in $\Q(\sqrt{5})$ (proved via $F_2 = F_4 = F_8 = 0$ in $\Z[\sqrt{5}][x]$), whereas $\Oh$ invariants over $E_3$ have rational coefficients.
+  \item \textbf{Witness and syzygy-reduction field $K_{\mathrm{wit}}$:} All PSD Gram matrices and linear syzygy-reduction matrices in~\cite{Hou102b,Hou102c,Hou102e,HouD1} lie in $\Q$.
+  \item \textbf{Irrational normalization and geometric constants:} Unit-normal inner products and normalization lengths need \emph{not} lie in $F_{\mathrm{geom}}$ or $K_{\mathrm{wit}}$---for example, adjacent cuboctahedral unit normals satisfy $(1,0,0)\cdot(1,1,1)/\sqrt{3} = 1/\sqrt{3} \notin \Q$, and the icosahedral axis length $L = \sqrt{(5+\sqrt{5})/2}$ has norm $N_{\Q(\sqrt{5})/\Q}(L^2) = 5$ (not a rational square), so $L \notin \Q(\sqrt{5})$. Such constants (along with $\pi^{3/2}$ and $\sqrt{2}$) are handled by homogeneous scaling or exact rational interval enclosures.
+\end{enumerate}
+Similarly, central symmetry ($K = -K$) is \emph{not} required for Theorem~\ref{thm:gen-collar}, but plays a key role in the harmonic-analysis step: when $K = -K$, odd-parity terms cancel cleanly across antipodal axes and the difference body simplifies to $K + RK$.
+\end{remark}
+
+\section{Four-Tier Verification Architecture and Trust Boundaries}\label{sec:tiers}
+
+To prevent conflation between floating-point discovery, rigorous interval verification, and fully formalized proofs, we enforce a four-tier verification hierarchy (Table~\ref{tab:tiers}) together with an explicit dependency map separating general theorems from solid-specific specializations (Table~\ref{tab:deps}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\caption{Four-tier verification architecture and explicit trust boundary of the certification stack.}
+\label{tab:tiers}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\toprule
+Tier & Mechanisms & Verified Claims \& Residual Trust Boundary \\
+\midrule
+\textbf{Tier 1:} Lean~4 Algebraic Kernel & \texttt{leanprover/lean4:v4.33.1} (zero Mathlib), \texttt{lake build} / \texttt{--wfail}, \texttt{check\_axioms.lean}, \texttt{leanchecker --fresh} ($0$ \texttt{sorry}, core axioms only) & Exact strict positive definiteness of all PSD witness blocks over $\Q$ (Bareiss/$LDL^T$ in \texttt{102b}/\texttt{102c}/\texttt{102e}; rational Cholesky + diagonally-dominant remainder in \texttt{D1}); exact rational bound ceilings from supplied rational Machin $\pi^{3/2}$ and $\sqrt{2}$/$\vol(K)$ brackets; selected geometric enclosures and nominal rational inner-junction seam inequalities (while complete checks against actual binary64 header constants and logged hexadecimal endpoints reside in Tiers~2--3); $F_2=F_4=F_8=0$ in $\Z[\sqrt{5}][x]$. \emph{Boundary:} does not formalize $\SE$ harmonic analysis, the analytic Machin series error bound, or the $6$D interval trees. \\
+\midrule
+\textbf{Tier 2:} Exact Symbolic \& Sampled Numerical Cross-Checks & Exact sparse polynomial arithmetic over $\Z[u,t]$ / $\Z[\sqrt{5}]$ / $\Q(\sqrt{2})$; \texttt{DomainMatrix.rref()}; sampled Gauss--Hermite quadrature (NumPy binary64 $22^3$ in \texttt{102b}/\texttt{102e} and $54^3$ in \texttt{D1}; $45$-digit \texttt{Decimal} $15^3$ in \texttt{102c}) & Zero-sampling proofs of all folding/syzygy/tail-SOS identities; full-file header-grammar verification against JSON witnesses (shipped headers are ASCII; note that \texttt{102b}/\texttt{102c} banner comment regexes do not enforce an ASCII-only restriction); independent sampled numerical quadrature cross-checks of $f(x,R)$, $f(0,I)$, $\hat{f}(0)$ breaking circularity; constructive collar coverage audits. \\
+\midrule
+\textbf{Tier 3:} Zero-FMA Hardware Interval B\&B & C++17 \texttt{FE\_UPWARD} Taylor-model trees (\texttt{-frounding-math -ffp-contract=off [-mno-fma]}), Higham $\gamma_n^{\mathrm{dir}}$ roundoff bounds~\cite{Higham}, \texttt{audit\_fma.py}, \texttt{nm}, external harnesses & Continuum certification of $P(x,R) < 0$ across the non-overlapping packing domain $\Omega(K)$ (all collar charts, the non-overlapping regions of finite bulk slabs outside $\operatorname{int}((1+\varepsilon_{\mathrm{hi}})D(R))$, and the reciprocal infinite tail); exact \texttt{\_\_int128} tree identity (\texttt{tree\_ok=1}); compile-time header/source SHA-256 and runtime executable self-hash; $41$--$57$ adversarial negative controls and compiled C++ mutations ($41$ on \texttt{x86\_64} / $42$ on \texttt{arm64} for \texttt{D1}; $48$--$57$ for \texttt{102b}/\texttt{102c}/\texttt{102e}). \emph{Release-specific nuance:} undecoded-instruction rejection is enforced in \texttt{D1 v1.0.0}; \texttt{nm}+\texttt{objdump} in \texttt{102e v1.0.0}; FMA-mnemonic disassembly in \texttt{102b}/\texttt{102c} (augmented by \texttt{linux\_replay\_kit}'s fail-closed \texttt{nm} audit). \emph{Boundary:} trusts compiler flag adherence and IEEE-754 gradual underflow on every thread (Remark~\ref{rem:fma-caveat}). \\
+\midrule
+\textbf{Tier 4:} Reproducible Linux Cross-Verification & \texttt{linux\_replay\_kit/} (Ubuntu 24.04 Docker + GCC~14 + Clang~19 + Lean~\texttt{v4.33.1}) & Independent non-Apple compilation, strict manifest verification, fail-closed \texttt{nm -D -u} FMA import audit (incl.\ glibc/C23 narrowing variants), complete Lean axiom + direct \texttt{leanchecker --fresh} checking, strict terminal spot replays with archived-log parity, and optional full cold Linux replay across \texttt{102b}, \texttt{102c}, and \texttt{102e}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Dependency separation between general framework lemmas and solid-specific specializations.}
+\label{tab:deps}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+Component & General Across Arbitrary $3$-Polytopes & Solid-Specific Specialization \\
+\midrule
+Oliveira Filho--Vallentin LP bound & Theorem valid for any convex body $K \subset \R^3$~\cite{OV18} & $\vol(K)$, symmetry group $G$, spin/basis ansatz \\
+Collar Coverage (Theorem~\ref{thm:gen-collar}) & Fiber extremality, $c_v$-centered $F$-$V$/$E$-$E$ atlas, $\rho_{\max}^2$, zero leakage, seam~\eqref{eq:gen-seam} & Explicit orbit count, normal-cone triangulations, edge stabilizer folding \\
+Syzygy / Axis Folding & Polynomial ideal elimination over $K_{\mathrm{wit}}$ & Frame identities ($F_4\to E_3$ for $\Oh$; $F_2,F_4,F_8$ for $\Ih$) \\
+Bulk Fundamental Domain & Coxeter/Voronoi decomposition when $G$ is nontrivial & Explicit chamber inequalities ($C_{\Oh}\times V_O$, $C_{\Ih}\times V_I$) \\
+Directed-Rounding TM Engine & Higham $\gamma_n^{\mathrm{dir}}$ roundoff discipline, S-lemma & Polynomial evaluation DAG, monomial degree ($3$ vs.\ $4$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Platform Caveat on Hardware Directed Rounding, \texttt{libm}, and Gradual Underflow]\label{rem:fma-caveat}
+Hardware \texttt{FE\_UPWARD} arithmetic requires particular care on Apple Silicon (\texttt{arm64}) and \texttt{x86\_64}, because optimizing compilers may contract expressions into fused multiply-add instructions or ignore \texttt{FENV\_ACCESS}, standard \texttt{libm} transcendental functions are not directed-rounding-correct, and the ARM64 \texttt{FPCR} flush-to-zero bit (\texttt{FZ}) would invalidate binary64 directed-rounding underflow bounds if enabled. Our collar and bulk certifiers therefore eliminate all trigonometric calls inside certified interval evaluations via rational half-angle and tangent parametrizations (using only $+,-,\times,\div,\sqrt{\cdot}$, with explicit $\operatorname{mul\_dn}(r,r) \ge a$ post-verification on \texttt{sqrt\_up} in \texttt{102b v2.0.0} and \texttt{102e v1.0.0}, whereas \texttt{102c v2.0.0} relies directly on hardware \texttt{FE\_UPWARD} \texttt{std::sqrt} (its startup \texttt{sqrt\_dn(2) < sqrt\_up(2)} check uses two downward \texttt{nextafter} steps in \texttt{sqrt\_dn} and therefore serves only as a basic sanity check rather than an independent proof of upward hardware square-root rounding)), check for FMA instructions and imported FMA symbols (with progressive hardening across releases as detailed in Table~\ref{tab:tiers}), disclose gradual underflow for inputs and outputs on every thread as an explicit arithmetic assumption of archived runs (see \texttt{README.md} in~\cite{Hou102e}), and provide independent Linux GCC~14 and Clang~19 cross-verification.
+\end{remark}
+
+\section{Unified Synthesis of Certified Congruent and Translative Preprints}\label{sec:results}
+
+Table~\ref{tab:synthesis} synthesizes our published portfolio as of 21~December~2026: three zero-inflation congruent ($\SE$) packing preprints (\texttt{102b v2.0.0}, \texttt{102c v2.0.0}, \texttt{102e v1.0.0}), four zero-inflation $3$D translative packing bounds (\texttt{D1 v1.0.0}), and the icosahedral exploratory diagnostics (\texttt{C1} compared against \texttt{102d v1.0.0}). In \texttt{teorth/optimizationproblems}, all four congruent entries (\texttt{102b}, \texttt{102c}, \texttt{102d}, \texttt{102e}) carry the repository's \texttt{*} marker and verification disclaimer: merged PRs record public preprints and archived artifacts and do \emph{not} constitute independent certification or refereeing by the repository maintainers.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Unified portfolio of published zero-inflation ($\Delta = 0$) congruent $\SE$ preprints, $3$D translative polytope bounds, and icosahedral diagnostics (as of 21~December~2026). All \texttt{teorth/optimizationproblems} entries carry the repository's provisional \texttt{*} disclaimer.}
+\label{tab:synthesis}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
+\toprule
+Release / Target & $G$ ($F_{\mathrm{geom}}$) & Regime / Charts & Certified Bound / Status ($\Delta=0$) & B\&B Work & Permanent Identifiers \& Table Status \\
+\midrule
+\textbf{Tao \texttt{102b v2.0.0}} (Octahedron~\cite{Hou102b}) & $\Oh$ ($\Q$) & $\SE$, 2 charts (3 col.\ + 12 blk.\ runs) & $\delta_T(O) \le \delta_{\mathrm{pack}}(O) \le \mathbf{0.972854901}$ ($119$ pivots, $8$ blks, $E_3{+}F_4$) & $6.365\times 10^9$ \texttt{nodes} ($6.392\times 10^9$ all) & \nolinkurl{10.5281/zenodo.25448100}\newline \texttt{aiXiv:2612.07821}; PR~\texttt{\#1336} (\texttt{1a515f0e}, \texttt{*}) \\
+\midrule
+\textbf{Tao \texttt{102c v2.0.0}} (Dodecahedron~\cite{Hou102c}) & $\Ih$ ($\Q(\sqrt{5})$) & $\SE$, 2 charts (3 col.\ + 20 blk.\ runs) & $\delta_{\mathrm{pack}}(D) \le \mathbf{0.936902555}$ ($101$ pivots, $6$ blks, $105{\to}60$) & $1.507\times 10^9$ \texttt{nodes} ($1.551\times 10^9$ all) & \nolinkurl{10.5281/zenodo.25448104}\newline \texttt{aiXiv:2612.07820}; PR~\texttt{\#1337} (\texttt{db03963f}, \texttt{*}) \\
+\midrule
+\textbf{Tao \texttt{102e v1.0.0}} (Cuboctahedron~\cite{Hou102e}) & $\Oh$ ($\Q$) & $\SE$, \textbf{3} charts (4 col.\ + 12 blk.\ runs) & $\delta_{\mathrm{pack}}(K_{\mathrm{co}}) \le \mathbf{0.960157007}$ ($119$ pivots, $8$ blks, $\sigma_a{=}1$) & $1.449\times 10^{10}$ \texttt{nodes} ($1.456\times 10^{10}$ all) & \nolinkurl{10.5281/zenodo.25485097}\newline \texttt{aiXiv:2612.08209}; PR~\texttt{\#1374} (\texttt{95722414}, \texttt{*}) \\
+\midrule
+\textbf{\texttt{D1 v1.0.0}} (4 $3$D Bodies~\cite{HouD1}) & $\Oh$ ($\Td$ for $T$; $\Oh$ for $T{-}T$; $\Q$, $\Q(\sqrt{2})$) & Translative ($3$D, deg~$30$) & $\delta_T(T) \le \mathbf{0.367565074}$; $\delta_T(K_{\mathrm{co}}) \le \mathbf{0.918912684}$; $\delta_T(O) \le \mathbf{0.950481232}$; $\delta_T(K_{\mathrm{tc}}) \le \mathbf{0.976556065}$ & $28{,}628$ C++ nodes ($40.4\,\mathrm{ms}$ Clang) / \textbf{351} Bern.\ $\triangle$ & \nolinkurl{10.5281/zenodo.25494357}\newline \texttt{aiXiv:2612.08218}; archived Clang + reported GCC~15 \\
+\midrule
+\textbf{Tao \texttt{102d v1.0.0}} + \texttt{C1} (Icosahedron~\cite{Hou102d}) & $\Ih$ ($\Q(\sqrt{5})$) & Flyspeck vs.\ $\SE$ probe & Flyspeck bound $\mathbf{0.893429405^*}$; $\SE$ probe: $0.897665$ / $0.894892$ (infeas.) & --- (exploratory, Section~\ref{sec:phase-transition}) & \nolinkurl{10.5281/zenodo.25340470}\newline \texttt{aiXiv:2612.07825}; PR~\texttt{\#1125} (\texttt{a96c4fad}, \texttt{*}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Published Congruent ($\SE$) Preprint Highlights.}
+\begin{itemize}
+  \item \textbf{Regular Octahedron (\texttt{102b v2.0.0}~\cite{Hou102b}):} Archived at DOI \nolinkurl{10.5281/zenodo.25448100} and \texttt{aiXiv:2612.07821}. Establishes $\delta_T(O) \le \delta_{\mathrm{pack}}(O) \le 0.972854901$ (exact rational ceiling $0.972854900519201\ldots$), improving both the refereed translative bound $0.972912750$ of Dostert et al.~\cite{DGOV17} (by $5.78 \times 10^{-5}$) and our earlier inflated congruent bound $0.979959080$ (\texttt{v1.0.0}, by $7.104 \times 10^{-3}$). All $119$ PSD pivots, Bareiss soundness, rational Machin $\pi^{3/2}$ consequences, and seam $3(1.165)^2 < 4(1.01)^2$ are kernel-verified in Lean~4 (\texttt{Tao102bV2}).
+  \item \textbf{Regular Dodecahedron (\texttt{102c v2.0.0}~\cite{Hou102c}):} Archived at DOI \nolinkurl{10.5281/zenodo.25448104} and \texttt{aiXiv:2612.07820}. Establishes $\delta_{\mathrm{pack}}(D) \le 0.936902555$ (exact rational ceiling $0.9369025543970106\ldots$), improving Torquato--Jiao ($0.981162106$~\cite{TJ09}), Xiang's certified bound ($0.974382123$~\cite{Xiang26}), and our inflated \texttt{v1.0.0} ($0.954935584$), and certifying below Xiang's uncertified numerical estimate ($\approx 0.937249$). All $101$ PSD pivots, $F_2 = F_4 = F_8 = 0$, volume/Machin consequences, and seam $2.039 < 2(1+1/50)$ are kernel-verified in Lean~4 (\texttt{Tao102cV2}).
+  \item \textbf{Regular Cuboctahedron (\texttt{102e v1.0.0}~\cite{Hou102e}):} Archived at DOI \nolinkurl{10.5281/zenodo.25485097} and \texttt{aiXiv:2612.08209}. Reusing \texttt{102b}'s exact $42$-group $\Oh$ $F_4 \to E_3$ folding together with the $3$-chart collar (\texttt{SV}, \texttt{TV}, \texttt{EE}; Remark~\ref{rem:cuboct}, executed as four collar runs \texttt{SV}, \texttt{TV}, \texttt{EE\_pos}, \texttt{EE\_neg} plus $12$ bulk slabs covering $r \in [2.015, \infty)$ across $14{,}491{,}893{,}403$ \texttt{nodes} plus $72{,}939{,}749$ \texttt{dom} leaves, \texttt{uncert=0}, \texttt{tree\_ok=1}), this release establishes $\delta_{\mathrm{pack}}(K_{\mathrm{co}}) \le \mathbf{0.960157007}$ (exact rational bound $0.960157006653428\ldots$, exact integer scale $\sigma_a = 1$, $119/119$ pivots $> 0$, Lean~4 kernel \texttt{CuboctahedronV1}, $57/57$ negative controls and compiled C++ mutations), supplemented by an elementary local-defect proof of $\delta_{\mathrm{pack}}(K_{\mathrm{co}}) < 1 - 1.176\times 10^{-7}$. The inscribed-sphere Kepler bound $5/(3\sqrt{2}) \approx 1.1785$ is vacuous, and Dostert et al.~\cite{DGOV17} recorded only the qualitative inequality $\delta_{\mathrm{pack}}(K_{\mathrm{co}}) < 1$; our congruent bound sits $+4.29\times 10^{-6}$ above Zong's~\cite{Zong14} translative-only bound $90\sqrt{10}/(95\sqrt{10}-4) \approx 0.960152714$ (optimal lattice density $45/49 \approx 0.918367$~\cite{Hoylman70,BH00}). The entry was merged into \texttt{teorth/optimizationproblems} in PR~\texttt{\#1374} (commit \texttt{95722414}, listed as \texttt{0.960157007*} under the repository's standard verification disclaimer).
+\end{itemize}
+
+\section{Translative \texorpdfstring{$3$D}{3D} vs.\ Congruent \texorpdfstring{$6$D $\SE$}{6D SE(3)} Complexity and Exact Rational Bernstein Certification}\label{sec:d1-comparison}
+
+Our companion preprint \texttt{D1 v1.0.0} (\nolinkurl{10.5281/zenodo.25494357}, \texttt{aiXiv:2612.08218}~\cite{HouD1}) certifies four zero-inflation ($\alpha = 1$) degree-$30$ ($d = 15$) translative packing upper bounds using three exact-$\Q$ / $\Q(\sqrt{2})$ polynomial--Gaussian witnesses ($90/90$ PSD blocks, $2{,}913/2{,}913$ pivots, $522/522$ tail-SOS orbits, $54^3$ quadrature cross-check, Lean~4 kernel \texttt{Translative3DV1} with $118/118$ declarations):
+\begin{align*}
+  \delta_T(T) &\le \mathbf{0.367565074} && (\text{vs.\ } 0.374568355\text{~\cite{DGOV17}},\; 0.368333384\text{~\cite{Dostert17}},\; \delta_L = 18/49 \approx 0.367346939), \\
+  \delta_T(K_{\mathrm{co}}) &\le \mathbf{0.918912684} && (\text{vs.\ } 0.936420888\text{~\cite{DGOV17}},\; 0.920833460\text{~\cite{Dostert17}},\; \delta_L = 45/49 \approx 0.918367347), \\
+  \delta_T(O) &\le \mathbf{0.950481232} && (\text{vs.\ } 0.972912750\text{~\cite{DGOV17}},\; \delta_L = 18/19 \approx 0.947368421), \\
+  \delta_T(K_{\mathrm{tc}}) &\le \mathbf{0.976556065} && (\text{vs.\ } 0.984519783\text{~\cite{DGOV17}},\; 0.980578583\text{~\cite{Dostert17}},\; \delta_L = \tfrac{9}{5+3\sqrt{2}} \approx 0.973747688),
+\end{align*}
+closing $96.98\%$, $96.98\%$, $87.81\%$, and $73.93\%$ of the gaps from Dostert et al.~\cite{DGOV17} to the optimal lattice densities (with $T$ and $K_{\mathrm{co}}$ certified simultaneously via $T - T = 2 K_{\mathrm{co}} = K_{\mathrm{co}} - K_{\mathrm{co}}$ and $\vol(T) = \frac{2}{5}\vol(K_{\mathrm{co}})$).
+
+Comparing \texttt{D1 v1.0.0} directly against \texttt{102b v2.0.0}, \texttt{102c v2.0.0}, and \texttt{102e v1.0.0} highlights both the empirical workload gap between our $3$D translative and $6$D congruent C++ certifiers and the qualitative advantage of exact rational Bernstein certification in $3$D (Table~\ref{tab:3d-vs-6d}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Direct comparison of $3$D translative (\texttt{D1 v1.0.0}~\cite{HouD1}) vs.\ $6$D congruent $\SE$ (\texttt{102b}, \texttt{102c}, \texttt{102e}) zero-inflation certification workloads and density bounds. All-node counts include geometry/\texttt{dom} leaves in both regimes; exact rational Bernstein leaf counts reflect a separate independent floating-point-free verification of \texttt{D1}'s published rational witnesses.}
+\label{tab:3d-vs-6d}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.35cm}@{}}
+\toprule
+Body / Pair & Regime (Dim.) & Bound ($\Delta = 0$) & Exterior Certification Work & Geometric Mechanism \\
+\midrule
+Tet.\ $T$ \& Cuboc.\ $K_{\mathrm{co}}$ (\texttt{D1}) & Translative ($3$D) & $0.367565074$;\newline $0.918912684$ & $11.8\,\mathrm{ms}$ C++ ($14{,}317$ total \texttt{D1} leaves / $28{,}628$ all-node); \textbf{101} exact Bern.\ $\triangle$ ($47{+}54$) & Static $K-K$; 2 facet half-spaces; bi-deg-$(30,30)$ simplex \\
+Octahedron $O$ (\texttt{D1}) & Translative ($3$D) & $0.950481232$ & $19.7\,\mathrm{ms}$ C++ (part of $28{,}628$ nodes);\newline \textbf{96} exact Bern.\ $\triangle$ & Static $K-K$; 1 facet half-space in $\Oh$ chamber \\
+Trunc.\ Cube $K_{\mathrm{tc}}$ (\texttt{D1}) & Translative ($3$D) & $0.976556065$ & $8.9\,\mathrm{ms}$ C++ (part of $28{,}628$ nodes);\newline \textbf{154} exact Bern.\ $\triangle$ ($69{+}85$) & Static $K-K$ over $\Q(\sqrt{2})$; 2 facet half-spaces \\
+\midrule
+Dodecahedron $D$ (\texttt{102c}) & Congruent ($6$D) & $0.936902555$ & $1.507\times 10^9$ \texttt{nodes} + $44.5\times 10^6$ \texttt{dom} ($1.551\times 10^9$ all; 23 runs) & Dynamic $D(R)$; 2 geometric collar charts + 20 bulk slabs \\
+Octahedron $O$ (\texttt{102b}) & Congruent ($6$D) & $0.972854901$ & $6.365\times 10^9$ \texttt{nodes} + $26.8\times 10^6$ \texttt{dom} ($6.392\times 10^9$ all; 15 runs) & Dynamic $D(R)$; 2 geometric collar charts + 12 bulk slabs \\
+Cuboctahedron $K_{\mathrm{co}}$ (\texttt{102e}) & Congruent ($6$D) & $0.960157007$ & $1.449\times 10^{10}$ \texttt{nodes} + $72.9\times 10^6$ \texttt{dom} ($1.456\times 10^{10}$ all; 16 runs) & Dynamic $D(R)$; 3 geometric collar charts + 12 bulk slabs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exact Rational Bernstein Certification in $3$D vs.\ Hardware B\&B in $6$D.}
+In the translative regime of~\cite{HouD1}, working in the rescaled coordinate $z = \sqrt{\pi}\,x$ (with body-specific witness scale factors from~\cite{HouD1}), fixing orientation removes the $3$-dimensional $\SO$ fiber completely: the difference body $K - K$ is a static polytope whose exterior in the closed $\Oh$ chamber $g = (z_1 - z_2, z_2 - z_3, z_3) \ge 0$ is covered by at most two linear half-spaces $w \cdot g \ge h$, with $w = (1,1,1)$ ($h = 21/10$ for $T/K_{\mathrm{co}}$ and $K_{\mathrm{tc}}$) and $w = (1,2,3)$ ($h = 21/5$ for $T/K_{\mathrm{co}}$, $h = 31/10$ for $O$, and the outward rational lower bracket $h = 6337310601229374501/1250000000000000000$ for $K_{\mathrm{tc}}$). Under the exact radial compactification $r = (w \cdot g)/h \ge 1$, $p_j = w_j g_j/(w \cdot g) \in \Delta^2$, $Z_i(p) = h\sum_{j \ge i} p_j / w_j$, and $u = 1 - 1/r$, $v = 1/r \in [0, 1]$, any degree-$N$ ($N=30$) witness polynomial $P(z) = \sum_{m=0}^N P_m(z)$ (where $P_m$ denotes the homogeneous degree-$m$ component of $P$) lifts identically to
+\[
+  \widetilde{P}(p; u, v) := \sum_{m=0}^N P_m(Z(p))\,\Bigl(\sum_{j=1}^3 p_j\Bigr)^{N-m} (u + v)^m v^{N-m} = v^N P(r Z(p)),
+\]
+homogeneous of bi-degree $(N, N)$ over $\Delta^2 \times [0, 1]$ (including the limit $v = 0$ at infinity). Dividing by multinomial and binomial coefficients and clearing a common positive denominator converts $\widetilde{P}$ into an exact integer triangular Bernstein array with $31$ radial controls per angular control. During independent blind verification of \texttt{D1 v1.0.0}'s published rational witness files (a separate external verification computation not shipped as a script inside the \texttt{D1} archive or this methods bundle), applying midpoint de Casteljau radial subdivision on each row together with longest-edge angular midpoint bisection (breaking longest-edge ties in the zero-based barycentric edge order $(1,2),(0,2),(0,1)$) whenever any radial row fails to verify strictly negative (with zero depth-cap fallback and exact leaf mass~$1$) certified strict negativity across \emph{all five} unbounded exterior charts in \textbf{351 angular triangles} total---\textbf{101} ($47 + 54$) for $T/K_{\mathrm{co}}$, \textbf{96} for $O$, and \textbf{154} ($69 + 85$) for $K_{\mathrm{tc}}$ (maximum angular depth~$9$; alternative longest-edge tie-breaking orders certify the same five charts in $281$ triangles under $(0,1),(1,2),(0,2)$ and as few as $236$ triangles under $(0,2),(0,1),(1,2)$, partitioned $35+29+63+47+62$)---removing binary64 floating-point arithmetic completely from the exterior sign proof.
+
+On a consistent all-node hardware branch-and-bound comparison (including geometry/\texttt{dom} leaves in both regimes), the shipped C++17 $3$D certifier of \texttt{D1 v1.0.0} uses $14{,}317$ total leaves across $6$ initial roots ($28{,}628$ binary-tree nodes, completing in $40.4\,\mathrm{ms}$ combined on 8 threads in the archived Apple~Silicon Apple~Clang manifest logs, with a separate GNU~GCC~15 verification pass reported in~\cite{HouD1}), whereas our three $6$D $\SE$ certifiers use $22{,}363{,}354{,}286$ printed \texttt{nodes} plus $144{,}285{,}436$ \texttt{dom} leaves ($22{,}507{,}639{,}722$ total binary-tree nodes across $54$ runs)---an empirical aggregate ratio of $\approx 7.86 \times 10^5$ ($5$--$6$ orders of magnitude) reflecting the three rotational dimensions and the continuously deforming $F$-$V$/$E$-$E$ strata of $\partial(K - RK)$. Comparing the two regimes on identical solids also quantifies the current rotational gap between certified two-point bounds: $+0.02237$ on regular octahedra ($0.972854901$ vs.\ $0.950481232$) and $+0.04124$ on regular cuboctahedra ($0.960157007$ vs.\ $0.918912684$).
+
+\section{The 3D Cohn--Elkies vs.\ Kepler Gap: Exploratory Icosahedral Diagnostics}\label{sec:phase-transition}
+
+When does practical two-point $\SE$ harmonic programming beat the elementary inscribed-sphere bound derived from Hales's Kepler theorem? Exploratory laboratory diagnostics on the regular icosahedron $I$ (unit inradius $r_{\mathrm{in}} = 1$, $\vol(I) = \sqrt{28200 - 12600\sqrt{5}} \approx 5.054056$, sharing the exact same symmetry group $\Ih$ and exact same circumradius $R_{\mathrm{out}} = \sqrt{15 - 6\sqrt{5}} \approx 1.258409$ as the dual dodecahedron $D$) illustrate an empirical asphericity gap against the three-dimensional Cohn--Elkies--Kepler sphere handicap. We emphasize that the \texttt{C1} diagnostic runs summarized in this section are unarchived exploratory experiments (distinct from the independently archived certificates~\cite{Hou102b,Hou102c,Hou102d,Hou102e,HouD1} and the standalone verifier of Section~\ref{sec:collar}), and that four polytopes with distinct witness degrees do not by themselves establish a sharp mathematical threshold theorem.
+
+\subsection{The \texorpdfstring{$+5.31\%$}{+5.31\%} Sphere Handicap and \texorpdfstring{$5.04\%$}{5.04\%} Break-Even Threshold}
+
+Normalize any convex $3$-polytope $K$ to unit inradius $B_1 \subset K$, with $\vol(B_1) = 4\pi/3$. As a concrete published reference for the purely radial ($\ell = 0$, rotation-independent) subcone, Cohn and Elkies~\cite{CE03} (Appendix~C, Table~3, p.~711, five forced double roots) report a $3$D sphere center-density bound of $0.18616$, corresponding to packing density $\delta_{\mathrm{CE}}^{\mathrm{ref}}(B^3) = 0.18616 \times 4\pi/3 \approx 0.779785$ (evaluating their same five-root Table~4 threshold $2\pi r^2 = 8.19385$ yields $\frac{\pi}{6}(8.19385/(2\pi))^{3/2} \approx 0.779760$, consistent with Dostert et al.~\cite{DGOV17}, $\approx 0.7797$, while still sitting roughly $+5.3\%$ above Kepler; we use the fixed published Table~3 conversion $0.779785$ below purely as a nominal reference benchmark, not as an asymptotic limit):
+\[
+  \delta_{\mathrm{CE}}^{\mathrm{rad}}(K)
+  \approx 0.779785 \cdot \frac{\vol(K)}{\vol(B_1)},
+\]
+whereas the elementary inscribed-sphere bound (Torquato--Jiao~\cite{TJ09}, using Hales's Kepler density $\pi/(3\sqrt{2}) \approx 0.740480$) starts at
+\[
+  \delta_{\mathrm{Kepler}}^{\mathrm{in}}(K)
+  = \frac{\pi}{3\sqrt{2}} \cdot \frac{\vol(K)}{\vol(B_1)}.
+\]
+Thus this published radial Cohn--Elkies benchmark sits
+\[
+  \frac{0.779785}{\pi/(3\sqrt{2})} - 1 \approx \mathbf{+5.31\%}
+\]
+above the inscribed-sphere Kepler bound ($+5.308\%$, corresponding to $+0.0474$ in density on the icosahedron and $+0.0521$ on the dodecahedron). Equivalently, measured relative to this radial benchmark itself, anisotropic angular and spin harmonics must achieve at least a
+\[
+  1 - \frac{\pi/(3\sqrt{2})}{0.779785} \approx \mathbf{5.04\%}
+\]
+relative reduction ($5.040\%$, or $\mathbf{5.11\%}$ relative to our finite-degree $k_t = 13$ icosahedral radial baseline $0.941515$) simply to break even against Kepler.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\caption{Empirical comparison of angular harmonic recovery vs.\ the 3D Cohn--Elkies--Kepler sphere handicap across four $\Oh/\Ih$ $3$-polytopes normalized to unit inradius ($B_1 \subset K$). The first three rows report published zero-inflation certified $\SE$ bounds (\texttt{102b}, \texttt{102e}, \texttt{102c}); the icosahedron row reports exploratory finite-degree SDP diagnostics against both the inscribed-sphere Kepler bound ($0.89344$) and our Flyspeck free-slack bound ($0.893429405^*$~\cite{Hou102d}).}
+\label{tab:phase}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Polytope ($r_{\mathrm{in}}=1$) & $\frac{\vol(K)}{\vol(B_1)}$ & $\mathbb{E}[r_c^K]$ & Rad.\ CE & Kepler $\delta_{\mathrm{Kepler}}^{\mathrm{in}}$ & $\SE$ SDP & Drop vs.\ CE & Beats Kepler? \\
+\midrule
+Octahedron (\texttt{102b}) & $1.6540$ ($+65.4\%$) & --- & $1.2898$ & $1.2247$ (triv.) & $\mathbf{0.9729}$ (cert) & $-24.6\%$ & \textbf{Yes} \\
+Cuboctahedron (\texttt{102e}) & $1.5915$ ($+59.2\%$) & --- & $1.2411$ & $1.1785$ (triv.) & $\mathbf{0.9602}$ (cert) & $-22.6\%$ & \textbf{Yes} \\
+Dodecahedron (\texttt{102c}) & $1.3250$ ($+32.5\%$) & $2.2905$ & $1.0332$ & $0.98116$ & $\mathbf{0.9369}$ (cert) & $-9.3\%$ & \textbf{Yes} ($-0.044$) \\
+Icosahedron (\texttt{C1}) & $1.2066$ ($+20.7\%$) & $2.2092$ & $0.9415^*$ & $0.89344$ & $0.8977$ / $0.8949^\dagger$ & $-4.66\%$ & \textbf{No} ($+0.0042$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:phase} (where $0.9415^*$ denotes the finite-degree \texttt{I1} $k_t=13$ radial CE baseline vs.\ the Cohn--Elkies~\cite{CE03} Appendix~C Table~3 nominal $0.940863$, and $0.8949^\dagger$ rounds the infeasible round-3 \texttt{I3} iterate $0.894892$) illustrates how angular recovery varies across these four bodies:
+\begin{itemize}
+  \item On the \textbf{octahedron} ($+65.4\%$ volume excess) and \textbf{cuboctahedron} ($+59.2\%$ volume excess), $\Oh$ harmonics recover $-24.6\%$ and $-22.6\%$ respectively, comfortably clearing the $5.04\%$ break-even threshold and driving certified $\SE$ bounds well below unity.
+  \item On the \textbf{dodecahedron} ($+32.5\%$ volume excess, mean contact radius $\mathbb{E}[r_c^D] \approx 2.2905$ across $1{,}000$ common random poses), $\Ih$ harmonics recover $-9.7\%$ unsealed ($-9.3\%$ certified at $0.936902555$), beating Torquato--Jiao ($0.981162$) by $-0.0443$.
+  \item On the \textbf{icosahedron} ($+20.7\%$ volume excess, $\mathbb{E}[r_c^I] \approx 2.2092$ on the same $1{,}000$ poses---$-0.0813$ closer to the unit sphere $r = 2$, i.e., $28\%$ less average radial clearance $\mathbb{E}[r_c - 2]$ than $D$ despite identical $\Ih$ symmetry and identical $R_{\mathrm{out}}$), our unregularized $\Ih$ SDP recovers only $-4.66\%$ ($-0.0439$ vs.\ $0.941515$, or $-4.59\%$ vs.\ the nominal $0.940863$), falling short of the $5.11\%$ ($5.04\%$) break-even threshold and remaining strictly above both the inscribed-sphere Kepler bound ($0.893439$) and the published Flyspeck free-slack bound $0.893429405^*$ (\texttt{102d v1.0.0}, \nolinkurl{10.5281/zenodo.25340470}, \texttt{aiXiv:2612.07825}~\cite{Hou102d}).
+\end{itemize}
+
+\subsection{Exploratory Basis Escalation on the Icosahedron}
+
+To test whether the icosahedral shortfall stemmed from scale mis-tuning, radial truncation, or restriction to the six-axis $M_6$ Stein sub-basis (the six antipodal icosahedral vertex axes, equivalently dodecahedral face-normal axes), we ran six exploratory SDP separation diagnostics spanning four basis families (Table~\ref{tab:ico-diag}; differences computed against $0.893429405$ and rounded to six decimal places).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\caption{Exploratory icosahedral (\texttt{C1}, $\varepsilon = 0$, unarchived solver diagnostics) finite-degree $\SE$ SDP diagnostics compared against the published Flyspeck free-slack bound $0.893429405^*$ (\texttt{102d v1.0.0}~\cite{Hou102d}).}
+\label{tab:ico-diag}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.9cm}rrr>{\raggedright\arraybackslash}p{3.1cm}@{}}
+\toprule
+Experiment / Ansatz & Basis Details & Vars & Sep.\ Obj. & $\Delta$ vs.\ $0.893429405$ & Key Finding \\
+\midrule
+\texttt{I1}: True Radial CE & $S_0(m{=}0)+S_1(m{=}1)$, $k_t{=}13$ & 56 & $0.941515$ & $+0.048086$ & Radial baseline (nom.\ $0.940863$) \\
+Syzygy-60 Scale/Depth & $k_t \in \{11, 13, 15\}$, $\sigma_a = 7/8$ & 624--1,484 & $0.895650$ (r3) & $+0.002221$ & Radial plateau at $k_t{=}13$ ($0.895676$ at $k_t{=}15$) \\
+Syzygy-60 Unreg.\ (5-rd) & $6$ blocks, $101$ fns, $\sigma_a{=}7/8$ & 1,006 & $0.897665$ & $+0.004236$ & Exact-$\Q$ $LDL^T{>}0$: $0.897669$ (0 nudges) \\
+Syzygy-60 Seal-Margin & $6$ blocks, $101$ fns, $\sigma_a{=}7/8$ & 1,006 & $0.899841$ & $+0.006412$ & Exact-$\Q$ $LDL^T{>}0$: $0.899841$ (0 FV/EE leaks) \\
+\texttt{I2}: All-$13$-Spin $M_6$ & $S_0\dots S_{12}$ ($m\le 12$, $186$ eff.\ fns) & 1,630 & $0.896363$ (r3) & $+0.002934$ & Adding all $M_6$ spins gives no gain \\
+\texttt{I3}: Full $\Ih$ Hermite & $\ell \in \{0,\dots,6\}$, $d{\le}10$ ($154$ fns) & 2,150 & $0.894892$ (r3) & $+0.001463$ & \textbf{Infeasible} r3 iterate ($15/4000$ pos., $\max F{=}{+}0.209$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Diagnostic~\texttt{I3} replaces the $M_6$ Stein sub-basis (which spans only $A_g \oplus H_g$ and $T_{1u} \oplus T_{2u}$) with a full $\Ih$-covariant Hermite $\SE$ basis through spin $\ell \le 6$ and total Hermite degree $d \le 10$, having exact spin-block dimensions $[10, 11, 18, 18, 28, 27, 42]$ for $\ell = 0, \dots, 6$ ($154$ functions, $\sum d_\ell(d_\ell+1)/2 = 2{,}150$ symmetric SDP variables) and spanning every $\Ih$ irreducible representation occurring in the natural-parity spherical-harmonic $\OO$ representations through spin $\ell \le 6$ ($A_g, T_{1u}, H_g, T_{2u}, G_u, G_g, H_u, T_{1g}$, i.e., all $\Ih$ irreps except $T_{2g}$ and $A_u$ which first enter at higher natural-parity spins). By round~3, its objective is $0.894892$ while remaining strictly infeasible ($15/4000$ positive sampled violations, $\max F = +0.209$); as an infeasible intermediate iterate, it establishes neither a certified upper bound nor a rigorous proof of strict objective increase upon full separation. Taken together, these exploratory runs provide consistent empirical motivation---subject explicitly to the dual-barrier caveat in Remark~\ref{rem:dual-caveat}---that practical finite-degree two-point $\SE$ harmonic SDPs did not surpass $0.893429405^*$ on regular icosahedra across the tested ansatz families.
+
+\begin{remark}[Methodological Caveat: Finite-Degree Diagnostics vs.\ Certified Dual Barrier]\label{rem:dual-caveat}
+Primal objective values from finite-degree sampled separation runs (especially infeasible intermediate iterates such as \texttt{I3} round~3) do \emph{not} constitute a formal proof of impossibility over the infinite-dimensional two-point $\SE$ cone: establishing a rigorous lower bound on the two-point relaxation requires a certified dual feasible measure (or a certified dual certificate for a specified degree-truncated cone). Our exploratory diagnostics suggest that improving \texttt{102d} beyond $0.893429405^*$ will likely require either three-point/multi-body bounds (addressing the 3D sphere Cohn--Elkies--Kepler gap directly) or local geometric / Flyspeck-style decompositions.
+\end{remark}
+
+\section{One-Command Linux Cross-Verification Kit}\label{sec:linux}
+
+All $15$ archived interval logs of \texttt{102b v2.0.0}~\cite{Hou102b}, all $23$ archived interval logs of \texttt{102c v2.0.0}~\cite{Hou102c}, and all $16$ archived interval logs of \texttt{102e v1.0.0}~\cite{Hou102e} ($54$ full $6$D trees totaling $22.36\times 10^9$ printed \texttt{nodes} and $22.51\times 10^9$ all-node binary-tree nodes) were executed on Apple Silicon (\texttt{arm64}) and audited on Linux \texttt{x86\_64} via transcript verification plus single-slab and collar spot replays; we do not claim a full cold Linux recomputation of all $54$ six-dimensional interval trees in the published archives. (By contrast, the $3$D translative certifier of \texttt{D1 v1.0.0}~\cite{HouD1} completes in $40.4\,\mathrm{ms}$ in the archived Apple~Clang logs, was additionally verified under GNU~GCC~15, and was independently verified by exact integer Bernstein subdivision.)
+
+To make independent third-party cross-verification and full Linux replay of all three congruent $\SE$ releases effortless, we provide \texttt{linux\_replay\_kit/} containing a zero-hardcoded-path Ubuntu~24.04 \texttt{Dockerfile} (GCC~14, Clang~19, Python~3.12 with SymPy, mpmath, and NumPy, and Lean~\texttt{v4.33.1} with \texttt{leanchecker}) together with the script \texttt{verify\_released\_v2.sh} (including a fast local \texttt{--self-test} suite verifying fail-closed guards).
+
+In a single command, an auditor can anonymously fetch the pinned GitHub archives for \texttt{102b v2.0.0}, \texttt{102c v2.0.0}, and/or \texttt{102e v1.0.0} via \texttt{curl -q} inside a minimal allowlisted \texttt{env -i} environment. Every compiler, Make, Lean, \texttt{nm}, spot-replay, and full-replay invocation runs inside that clean environment to strip inherited driver overrides (such as \texttt{CCC\_OVERRIDE\_OPTIONS}), proxy or auth variables, and Make, Python, or compiler-path overrides, with all embedded stdlib validators executing in isolated Python \texttt{-I} mode. Before any cleanup, the harness validates the physical working directory for ASCII control characters, validates \texttt{--seed} convertibility, rejects colons and backslashes in full-mode work directories, rejects offline-archive options for unselected targets, preflights the complete mode-scoped destination set (including per-compiler wrapper directories and \texttt{102c}-only sibling audit logs), rejects ASCII control characters, \texttt{..} traversal, and symlinks across all raw path components (including offline archives, even under \texttt{--force}), verifies resolved work-directory filesystem identity before locking or cleanup, checks every offline archive and its ancestors against the full planned cleanup set by both realpath and filesystem identity \texttt{(st\_dev, st\_ino)}, verifies offline SHA-256 digests via stdin (avoiding GNU backslash-escaped checksums), rejects mount points and Linux same-filesystem bind mounts via mandatory binary-safe fail-closed \texttt{/proc/self/mountinfo} parsing inside cleanup paths (with no production environment override), restricts destructive cleanup strictly to authorized \texttt{--force} preflight while binding SHA-256 verification and ZIP extraction to the same open file descriptor and publishing downloads and receipts via exact-path \texttt{os.link} or \texttt{os.replace} with zero late \texttt{rm -rf}, acquires an exclusive work-directory lock, enforces \texttt{1..256} three-digit thread limits matching the upstream certifiers, and verifies pinned archive SHA-256 digests alongside strict \texttt{SHA256SUMS.txt} verification.
+
+The harness then runs \texttt{make verify-all} on Linux under preprocessor-macro-verified GCC~14 (\texttt{\_\_GNUC\_\_ == 14} without \texttt{\_\_clang\_\_}) and/or Clang~19 (\texttt{\_\_clang\_major\_\_ == 19}) with positive fail-closed \texttt{-\#\#\#} driver probes invoked under both \texttt{-O2} (\texttt{102c}) and \texttt{-O3} (\texttt{102b}/\texttt{102e}) with \texttt{-std=c++17}, \texttt{-Wall}, \texttt{-Wextra}, and \texttt{-pthread}. These probes verify effective strict-FP rounding, contraction, excess-precision, and denormal settings across all matching \texttt{cc1}/\texttt{cc1plus} invocations---failing closed on unparseable frontend lines, requiring effective \texttt{-frounding-\allowbreak math} and \texttt{-ffp-\allowbreak contract=off}, and rejecting unsafe FP, reassociation, excess-precision, OpenCL-alias, or denormal-flushing flags such as \texttt{-mreassociate}, \texttt{-cl-\allowbreak unsafe-\allowbreak math-\allowbreak optimizations}, \texttt{-ffp-\allowbreak eval-\allowbreak method=\allowbreak extended}, \texttt{-freciprocal-\allowbreak math}, \texttt{-ffast-\allowbreak math}, or \texttt{-fdenormal-\allowbreak fp-\allowbreak math=\allowbreak positive-\allowbreak zero}---complemented by a live emitted-code behavioral strict-FP probe at both \texttt{-O2} and \texttt{-O3} (inspecting emitted Clang LLVM IR for \texttt{round.dynamic} constrained \texttt{fmul}/\texttt{fadd}/\texttt{fsub} with zero fast-math flags, zero FMA, and zero \texttt{x86\_fp80}, and inspecting GCC assembly for zero FMA/x87 and non-folded FP arithmetic), with driver output parsed via isolated \texttt{python3 -I -c} without pipeline truncation (with \texttt{--allow-\allowbreak non-\allowbreak linux} and \texttt{--allow-\allowbreak any-\allowbreak cxx} escape hatches for local experimentation). It performs a platform-specific fail-closed dynamic FMA symbol audit via \texttt{nm -D -u} (covering standard, \texttt{\_finite}, \texttt{libquadmath} \texttt{fmaq}, and glibc/C23 narrowing FMA names without false positives on standard C++ symbols such as \texttt{fmax}), executes Lake-resolved byte-exact stdout-separated strict single-line printable-ASCII balanced Lean~\texttt{4.33.1} banner verification (reading raw stdout bytes from a temporary file to preserve trailing newlines, NUL bytes, and nonzero exit status, immune to manifest-creation \texttt{info:} diagnostics on stderr), \texttt{lake build}, exact ordered declaration-sequence axiom enforcement matching \texttt{check\_axioms.lean} (rejecting malformed empty separators), and direct \texttt{lake env leanchecker --fresh}.
+
+Finally, the harness runs either randomized Linux slab cross-checks (\texttt{--mode spot}) or complete cold Linux replays (\texttt{--mode full}). Spot mode enforces canonical LF-terminated ASCII-digit release-specific four-line \texttt{SLAB}/\texttt{TAIL\_TAU} and \texttt{PROVENANCE} grammars with raw \texttt{newline=""} CR/CRLF and missing-terminal-LF rejection, no blank lines, exact binary64 attainability search over ordered IEEE-754 time representations matching \texttt{wall}, \texttt{est\_full}, and \texttt{rate} under \texttt{FE\_TONEAREST}, exact emitter decimal widths, signed 64-bit C++ \texttt{long long} counter bounds, mode-specific \texttt{ov == skip == 0} tail and outer-slab invariants, deterministic release-specific initial-grid and reproducible necessary leaf-conservation invariants (\texttt{102b}/\texttt{102e} \texttt{nodes >= 20480}, exact first-bisection two-survivor invariant ($S > 0 \implies \mathrm{nodes} \ge 20{,}482$, $\mathrm{dom} \le 2(S-1)$, $S \le E + \lfloor E/2 \rfloor$ for $E = \mathrm{nodes} - 20{,}480$, and $\mathrm{maxD} - 5 \le \min(S, E - 1)$, $\mathrm{maxD} = 6 \implies \mathrm{dom} = 0$, and $\mathrm{dom} > 0 \implies \mathrm{maxD} \ge 7$), and conservative necessary witness lower bound \texttt{neg+ov >= 17326} excluding \texttt{sym}; \texttt{102c} \texttt{nodes >= 21600}, \texttt{dom >= 15264}, \texttt{neg+ov >= 21600}, total split capacity $S \le 21{,}600(2^{\mathrm{maxD}-6}-1)$, forced-split $3{,}808$-interior-box leaf conservation, exact first-bisection \texttt{dom} bound $s_1 \le \min(S, 7{,}872)$ at $\mathrm{maxD}=7$, exact depth-$8$ Pareto hull $s_1 \le \min(19{,}488,\, 12{,}192 + s_2)$, exact small-$s_2$ depth ceilings ($s_2 = 0 \implies \mathrm{maxD} \le 13$ and $s_1 \le C_0(\delta) \le 20{,}160$; $s_2 = 1 \implies \mathrm{maxD} \le 18$; $s_2 = 2 \implies \mathrm{maxD} \le 26$), and conservative necessary bound $s_1 \le C_0(\delta) + 2(\delta-1)s_2$ for $\delta = \mathrm{maxD}-6 \ge 3$ with $s_2 > 0$), two-sided depth/split bounds $d_0 \le \mathrm{maxD} \le d_{\mathrm{cap}}$ and $\mathrm{maxD} - d_0 \le \min(S, \mathrm{nodes} - N_{\mathrm{initial}})$ (tightened to $\mathrm{nodes} - N_{\mathrm{initial}} - 1$ for $S > 0$ on \texttt{102b}/\texttt{102e}), release skip bounds, live thread-count reconciliation, exact binary64-to-\texttt{Fraction} outward slab and reciprocal-tail enclosures, release-bound binary-tree counter identity reconciliation without requiring identical node counts across compilers, and structured field-by-field parity including \texttt{102c} provenance flags against archived logs plus live executable \texttt{bin\_sha256} binding. Full mode forces a clean rebuild via a mandatory strict-FP compiler wrapper installed atomically into a dedicated preflighted \texttt{0700} \texttt{bin\_<target>\_<cxx>/} directory and resolved through \texttt{PATH} (so spaces in the working directory never split \texttt{\$(CXX)}), verifies wrapper resolution, appends \texttt{-frounding-math -ffp-contract=off} plus \texttt{-mno-fma} on \texttt{x86\_64}, re-audits the final executed binaries, and checks full role-specific 64-character \texttt{bin\_sha256} provenance across all $15$, $23$, or $16$ expected logs alongside each upstream release's own full log auditor, exclusively publishing \texttt{LINUX\_AUDIT\_RECEIPT.md} via exact-path \texttt{os.link} or \texttt{os.replace} (explicitly marked \texttt{PARTIAL PASS} if \texttt{--skip-lean} is used).
+
+\paragraph{Acknowledgments and AI-Assistance Disclosure.}
+This research program is directed by Anders Houlberg (Ainders Math Lab, Copenhagen) with AI-assisted mathematical drafting, symbolic/C++/Lean engineering, and independent adversarial auditing across OpenAI Codex, Anthropic Claude, and Google Gemini workflows. All mathematical proofs, shipped verification scripts, and archived certificates in this bundle and its cited releases are open and independently re-runnable.
+
+\begin{thebibliography}{15}
+\bibitem{BH00} U.~Betke and M.~Henk, \emph{Densest lattice packings of 3-polytopes}, Comput.\ Geom.\ \textbf{16} (2000), 157--186.
+\bibitem{CE03} H.~Cohn and N.~Elkies, \emph{New upper bounds on sphere packings I}, Ann.\ of Math.\ \textbf{157} (2003), 689--714.
+\bibitem{Dostert17} M.~M.~Dostert, \emph{Geometric Packings of Non-Spherical Shapes}, Ph.D.\ dissertation, Universit\"at zu K\"oln, 2017 (Table~3.3, incorporating results of A.~P\"utz's 2016 master's thesis).
+\bibitem{DGOV17} M.~Dostert, C.~Guzm\'an, F.~M.~de Oliveira Filho, and F.~Vallentin, \emph{New upper bounds for the density of translative packings of three-dimensional convex bodies with tetrahedral symmetry}, Discrete Comput.\ Geom.\ \textbf{58} (2017), 449--481.
+\bibitem{Higham} N.~J.~Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002.
+\bibitem{Hou102b} A.~Houlberg, \emph{A Zero-Inflation Upper Bound $\delta_{\mathrm{pack}}(O) \le 0.972854901$ for Congruent Packings of Regular Octahedra in $\R^3$}, \texttt{v2.0.0}, 2026. \url{https://doi.org/10.5281/zenodo.25448100}; \texttt{aiXiv:2612.07821}.
+\bibitem{Hou102c} A.~Houlberg, \emph{A Zero-Inflation Certified Upper Bound $\delta_{\mathrm{pack}}(D) \le 0.936902555$ for Congruent Packings of Regular Dodecahedra in $\R^3$}, \texttt{v2.0.0}, 2026. \url{https://doi.org/10.5281/zenodo.25448104}; \texttt{aiXiv:2612.07820}.
+\bibitem{Hou102d} A.~Houlberg, \emph{A certified upper bound on the congruent packing density of regular icosahedra via Flyspeck free slack}, \texttt{v1.0.0}, 2026. \url{https://doi.org/10.5281/zenodo.25340470}; \texttt{aiXiv:2612.07825}.
+\bibitem{Hou102e} A.~Houlberg, \emph{A Macroscopic Congruent Packing Upper Bound $\delta_{\mathrm{pack}}(K_{\mathrm{co}}) \le 0.960157007$ for Regular Cuboctahedra in $\R^3$}, \texttt{v1.0.0}, 2026. \url{https://doi.org/10.5281/zenodo.25485097}; \texttt{aiXiv:2612.08209}.
+\bibitem{HouD1} A.~Houlberg, \emph{Computer-Assisted Upper Bounds for Translative Packings of Three-Dimensional Platonic and Archimedean Polytopes}, \texttt{v1.0.0}, 2026. \url{https://doi.org/10.5281/zenodo.25494357}; \texttt{aiXiv:2612.08218}.
+\bibitem{Hoylman70} D.~J.~Hoylman, \emph{The densest lattice packing of tetrahedra}, Bull.\ Amer.\ Math.\ Soc.\ \textbf{76} (1970), 135--137.
+\bibitem{OV18} F.~M.~de Oliveira Filho and F.~Vallentin, \emph{Computing upper bounds for the packing density of congruent copies of a convex body}, in \emph{New Trends in Intuitive Geometry}, Bolyai Soc.\ Math.\ Stud.\ \textbf{27} (2018), 155--188.
+\bibitem{TJ09} S.~Torquato and Y.~Jiao, \emph{Dense packings of the Platonic and Archimedean solids}, Nature \textbf{460} (2009), 876--879.
+\bibitem{Xiang26} C.~Xiang, \emph{A certified $\SE$ harmonic-analysis upper bound for congruent packings of regular dodecahedra in $\R^3$}, \texttt{aiXiv:2612.04086}, 2026. MIT-licensed code at \url{https://github.com/xccElephant/dodecahedron-packing-bounds}.
+\bibitem{Zong14} C.~Zong, \emph{On the translative packing densities of tetrahedra and cuboctahedra}, Adv.\ Math.\ \textbf{260} (2014), 130--190.
+\end{thebibliography}
+
+\end{document}
